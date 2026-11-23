@@ -4,6 +4,10 @@ Tout nombre écrit dans la réponse finale doit être l'arrondi d'un nombre pré
 résultats des outils, dans la question de l'utilisateur, ou dans les constantes publiques du
 projet (seuil de 15 min, horizon de 2 h, seuil de 30 vols). Les pourcentages sont acceptés quand
 ils arrondissent un taux renvoyé par un outil (0,2413 → « 24,1 % »). Sinon la réponse est retirée.
+
+Les extraits de documentation (``search_documentation``) sont des résultats d'outils : un chiffre
+écrit dans un passage renvoyé peut être cité. Le score de pertinence d'un passage (clé ``score``)
+n'est pas un fait sur le projet et n'autorise aucun chiffre.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ _PUBLIC = (
     config.PREDICTION_HORIZON.total_seconds() / 3600,
     config.MIN_SAMPLE_SIZE,
 )
+NOT_CITABLE_KEYS = frozenset({"score"})  # métadonnées d'outil, pas des faits citables
 
 
 def numbers_in_text(text: str) -> list[tuple[float, int]]:
@@ -44,8 +49,9 @@ def _walk(value: Any) -> Iterable[float]:
         for number, _ in numbers_in_text(value):
             yield number
     elif isinstance(value, dict):
-        for item in value.values():
-            yield from _walk(item)
+        for key, item in value.items():
+            if key not in NOT_CITABLE_KEYS:
+                yield from _walk(item)
     elif isinstance(value, list | tuple):
         for item in value:
             yield from _walk(item)

@@ -1,8 +1,10 @@
 """Outils nommés de l'assistant (CMP-10) ; ne dépend ni de Bedrock ni de ``api/``.
 
 ``build_registry`` assemble les sept outils de l'API (api-design §3) à partir du moteur
-analytique et d'une fonction de prédiction injectée. Le registre est le **seul** moyen pour le
-modèle de langage d'obtenir des données : pas de SQL libre, paramètres en liste blanche.
+analytique et d'une fonction de prédiction injectée, plus ``search_documentation`` (FR-23,
+ADR-0019 proposée) quand un index documentaire local est fourni. Le registre est le **seul**
+moyen pour le modèle de langage d'obtenir des données : pas de SQL libre, paramètres en liste
+blanche.
 """
 
 from __future__ import annotations
@@ -12,7 +14,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from aeropulse.analytics.engine import Analytics
-from aeropulse.tools import delay_report, prediction, statistics
+from aeropulse.rag import DocumentIndex
+from aeropulse.tools import delay_report, documentation, prediction, statistics
 from aeropulse.tools.schemas import ToolError, ToolSpec, check_args
 
 Runner = Callable[[dict[str, Any], list[dict[str, Any]]], dict[str, Any]]
@@ -43,7 +46,9 @@ class ToolRegistry:
 
 
 def build_registry(
-    analytics: Analytics, predict: prediction.PredictFn | None = None
+    analytics: Analytics,
+    predict: prediction.PredictFn | None = None,
+    docs: DocumentIndex | None = None,
 ) -> ToolRegistry:
     def stats(fn: Callable[[Analytics, dict[str, Any]], dict[str, Any]]) -> Runner:
         return lambda args, _history: fn(analytics, args)
@@ -62,6 +67,14 @@ def build_registry(
         )
         tools.append(
             Tool(prediction.EXPLAIN, lambda args, _h: prediction.explain_prediction(p, args))
+        )
+    if docs is not None:
+        index = docs
+        tools.append(
+            Tool(
+                documentation.SEARCH,
+                lambda args, _h: documentation.search_documentation(index, args),
+            )
         )
     return ToolRegistry(tools)
 

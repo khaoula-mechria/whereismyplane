@@ -53,10 +53,11 @@ def check_args(spec: ToolSpec, args: object) -> dict[str, Any]:
         if kind == "integer":
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ToolError(f"{spec.name} : {name} doit être un entier")
-        elif kind == "string" and (
-            not isinstance(value, str) or not 0 < len(value) <= MAX_STRING_LENGTH
-        ):
-            raise ToolError(f"{spec.name} : {name} doit être un texte court")
+        elif kind == "string":
+            # plafond propre au paramètre (``maxLength``), sinon MAX_STRING_LENGTH
+            limit = int(spec.properties[name].get("maxLength", MAX_STRING_LENGTH))
+            if not isinstance(value, str) or not 0 < len(value) <= limit:
+                raise ToolError(f"{spec.name} : {name} doit être un texte court")
         clean[name] = value
     return clean
 

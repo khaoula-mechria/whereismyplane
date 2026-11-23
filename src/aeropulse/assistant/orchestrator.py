@@ -3,6 +3,8 @@
 Utilise l'API Converse de Bedrock (appel d'outils). Le client est injecté : un faux client sert
 aux tests, ``boto3.client("bedrock-runtime")`` en production. Le modèle est un paramètre
 (ADR-0012 : non choisi). Bornes : nombre de tours d'outils, jetons de sortie, durée totale.
+Les sources renvoyées distinguent documentation (``source: "documentation"`` et chemins des
+documents cités) et résultats analytiques (FR-23).
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from aeropulse.assistant import grounding
-from aeropulse.assistant.prompts import SYSTEM_PROMPT
+from aeropulse.assistant.prompts import system_prompt
 from aeropulse.tools import ToolError, ToolRegistry
 
 LOG = logging.getLogger("aeropulse.assistant")
@@ -64,6 +66,7 @@ class Assistant:
         self._max_rounds = max_rounds
         self._max_tokens = max_tokens
         self._time_budget_s = time_budget_s
+        self._system = system_prompt(registry.names)
 
     def _tool_config(self) -> dict[str, Any]:
         return {
@@ -102,7 +105,7 @@ class Assistant:
         for round_index in range(self._max_rounds + 1):
             response = self._client.converse(
                 modelId=self._model_id,
-                system=[{"text": SYSTEM_PROMPT}],
+                system=[{"text": self._system}],
                 messages=messages,
                 toolConfig=self._tool_config(),
                 inferenceConfig={"maxTokens": self._max_tokens, "temperature": 0},
@@ -130,7 +133,11 @@ class Assistant:
         for item in history:
             if "result" in item:
                 result = item["result"]
-                out.append({"tool": item["tool"], "source": result.get("source")})
+                source: dict[str, Any] = {"tool": item["tool"], "source": result.get("source")}
+                passages = result.get("passages")
+                if isinstance(passages, list):
+                    source["documents"] = sorted({str(p.get("path")) for p in passages})
+                out.append(source)
         return out
 
     def _finish(self, text: str, message: str, history: list[dict[str, Any]]) -> AssistantResult:

@@ -7,6 +7,9 @@ pipeline), le Dockerfile et le point d'entrée, et écrit ``requirements.txt`` d
 
 Le modèle et les tables de service ne sont **plus** dans l'image (ADR-0018) : ils sont publiés
 dans S3 sous forme de bundle vérifié (``scripts/aws/aeropulse_aws.py publish-local-bundle``).
+L'index documentaire du RAG local (ADR-0019 proposée, ``README.md`` et ``docs/**/*.md`` seulement)
+est construit dans le paquet copié (``aeropulse/rag/docs_index.json``) : ``/v1/chat`` le lit sans
+ressource AWS supplémentaire.
 Aucun secret, aucune donnée. Commande : ``uv run python scripts/build_lambda_context.py``.
 """
 
@@ -21,11 +24,15 @@ import tomllib
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
+import build_rag_index
+from aeropulse import rag
+
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE_DIR = ROOT / "infra" / "images" / "runtime"
 IMAGE_FILES = ("Dockerfile", "entrypoint.sh")
 CHECKS = (ROOT / "tests" / "test_leakage.py",)
 CHECK_TOOLS = ("pytest",)
+RAG_INDEX = Path("aeropulse") / "rag" / rag.PACKAGED_INDEX_NAME
 
 
 def filter_requirements(text: str) -> str:
@@ -110,6 +117,13 @@ def stage(
     return {"out_dir": str(out_dir), "checks": [c.name for c in checks]}
 
 
+def stage_rag_index(out_dir: Path, docs_root: Path = ROOT) -> dict[str, object]:
+    """Construit l'index documentaire dans le paquet déjà copié (contrôle de secrets compris)."""
+    if not (out_dir / "aeropulse").is_dir():
+        raise FileNotFoundError("paquet aeropulse absent du contexte : lancer stage() d'abord")
+    return build_rag_index.build(docs_root, out_dir / RAG_INDEX)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out-dir", type=Path, default=ROOT / "build" / "runtime")
@@ -119,6 +133,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         filter_requirements(export_requirements()), pinned_closure(lock, CHECK_TOOLS)
     )
     info = stage(args.out_dir, requirements)
+    info["rag_index"] = stage_rag_index(args.out_dir)
     print(json.dumps(info, indent=2))
     print("Étape suivante : le déploiement CDK construit l'image depuis " + str(args.out_dir))
     return 0

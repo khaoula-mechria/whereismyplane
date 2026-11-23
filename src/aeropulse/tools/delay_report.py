@@ -39,7 +39,13 @@ def _line(name: str, result: dict[str, Any]) -> list[str]:
 
 
 def generate_delay_report(args: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
-    usable = [h for h in history if h.get("tool") != REPORT.name and "result" in h]
+    usable = [
+        h
+        for h in history
+        if h.get("tool") != REPORT.name
+        and "result" in h
+        and h["result"].get("source") != "documentation"  # extraits, pas des résultats
+    ]
     if not usable:
         raise ToolError("aucun résultat d'outil à mettre en forme : appeler d'abord un outil")
     lines = [f"## {args['title']}"]
