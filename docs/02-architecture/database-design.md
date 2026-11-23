@@ -1,6 +1,23 @@
 # Conception des données
 
-Le projet n'a pas de base de données transactionnelle en MVP [Proposé] : le « modèle de données » est celui du **lac S3**, décrit dans Glue et interrogé par Athena. Dataset : NYC Flight Delays and Weather 2023–2025 (≈ 1 056 897 vols et 33 variables **annoncés, non vérifiés**, [dataset-card.md](../dataset-card.md)). Les colonnes ci-dessous sont **indicatives** : le schéma réel sera confirmé à l'étape 1 (U-01) et formalisé dans [data-dictionary.md](../data-dictionary.md). En particulier, l'existence d'une table météo séparée avec horodatages (`weather_obs`) n'est pas établie ; si la météo n'est fournie qu'en colonnes du fichier de vols, la structure sera adaptée (voir [ADR-0009](../05-decisions/adr/0009-weather-at-t2h.md)). Diagramme : [er-diagram.md](diagrams/er-diagram.md).
+Le projet n'a pas de base de données transactionnelle en MVP [Proposé] : le « modèle de données » est celui du **lac S3**, décrit dans Glue et interrogé par Athena. Dataset : NYC Flight Delays and Weather 2023–2025 (1 056 897 vols, 33 colonnes, **vérifiés** par profilage le 2026-11-13, [dataset-card.md](../dataset-card.md), [data-dictionary.md](../data-dictionary.md)) ; la météo vient d'une source séparée, NOAA Global Hourly, jointe à T-2h ([ADR-0009](../05-decisions/adr/0009-weather-at-t2h.md)). Les sections 1 à 5 décrivent la **conception d'origine**, à colonnes indicatives ; la section 0 décrit ce qui est implémenté. Diagramme : [er-diagram.md](diagrams/er-diagram.md).
+
+## 0. Tables implémentées
+
+En local sous `data/` (jamais versionné) ; dans le déploiement de test ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**, rien de déployé), **un seul bucket de données privé** (`infra/stacks/data_stack.py`) au lieu de buckets séparés par rôle, plus le bucket du site.
+
+| Local | S3 (bucket de données) | Contenu | Produit par |
+|---|---|---|---|
+| `data/raw/` | `raw/` | Parquet Mostly Right, CSV NOAA par année, `manifest.json` | dépôt manuel ; `aeropulse_aws.py upload-raw` |
+| `data/processed/flights/year=/month=/` | `processed/flights/` | Vols nettoyés, météo ≤ T-2h jointe, `ml_eligible`, `is_delayed` ; table Glue/Athena `flights` | `data.pipeline` (étape `Prepare`) |
+| `data/analytics/{carrier,airport,route}.parquet` | `runs/<exécution>/` | Agrégats sur toute la période (`n_flights`, `n_scored`, `n_delayed`, `period_start`, `period_end`…) | `analytics.engine.export_aggregates` |
+| `data/ml/ml_dataset.parquet` | `runs/<exécution>/` | Variables `config.FEATURE_COLUMNS`, cibles, `split` | `features.build` |
+| `data/ml/models/`, `data/ml/release/` | `runs/<exécution>/model/` (`model.tar.gz` = bundle) | Modèle figé et rapports ; export versionné (`manifest.json`, SHA-256) | `models.final`, `models.release` (étape `Train`) |
+| `data/serving/` | `runs/<exécution>/serving/`, puis dans le bundle | `observations`, `routes`, `history_daily`, `replay` (période de test) | `data.serving_tables` |
+| — | `releases/` | Bundles promus, `current.json`, `previous.json` | Lambda de promotion |
+| — | `athena-results/` | Résultats Athena (expirés après 7 jours) | Athena |
+
+Les artefacts d'exécution sous `runs/` expirent après 90 jours ; les statistiques de l'API sont calculées à la requête sur `processed/flights` (DuckDB), filtres `year` et `month` compris.
 
 ## 1. Zones S3
 

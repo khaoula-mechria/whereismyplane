@@ -20,23 +20,25 @@ Statut : **C** = confirmé (synthèse) ; **T** = tranché par le propriétaire ;
 | Coûts | AWS Budgets (50 %, 80 %, 100 % de 100 USD), Cost Explorer | T | Alertes de dépense (sans arrêt automatique garanti) | — |
 | IaC | AWS CDK (Python) | T | Stacks versionnées | Terraform, CDK TypeScript |
 
-**Note Glue** : pour ce volume, pandas ou DuckDB suffiraient techniquement. Glue/PySpark est conservé car il fait partie du périmètre confirmé (Data Engineering), mais le travail de transformation sera d'abord écrit et validé en local ([ADR-0005](../05-decisions/adr/0005-local-first-development.md)).
+**Note Glue** : pour ce volume, pandas ou DuckDB suffiraient techniquement. Glue/PySpark est conservé car il fait partie du périmètre confirmé (Data Engineering), mais le travail de transformation sera d'abord écrit et validé en local ([ADR-0005](../05-decisions/adr/0005-local-first-development.md)). **Implémenté** : la transformation est écrite en pandas/DuckDB ; le déploiement de test l'exécute en SageMaker Processing et n'utilise Glue que comme catalogue (projection de partitions), sans job PySpark ; il n'utilise pas non plus d'endpoint SageMaker (modèle dans la Lambda) — [ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**.
 
 **Note RAG** : le magasin vectoriel associé à une Knowledge Base peut avoir un coût de base notable selon l'option choisie. À vérifier dans la documentation AWS actuelle avant l'étape 9 (R-11).
 
-## Langages et bibliothèques (proposé)
+## Langages et bibliothèques
+
+Statut **I** = implémenté (versions dans `uv.lock`).
 
 | Domaine | Choix | Statut |
 |---|---|---|
-| Langage principal | Python 3.11 ou 3.12 (aligné sur le runtime Lambda disponible, à vérifier) | P |
+| Langage principal | Python ≥ 3.11 (`pyproject.toml`) ; image d'exécution Lambda et SageMaker sur la base `public.ecr.aws/lambda/python:3.13` | I |
 | Dépendances | uv | T (D-11) |
-| Données locales | pandas ou polars, PyArrow, DuckDB | P |
-| Qualité des données | Contrôles écrits maison ou Great Expectations/pandera | ? (pandera proposé : léger) |
-| ML | scikit-learn, XGBoost | C (algorithmes) |
-| Explicabilité | SHAP (TreeExplainer pour les modèles d'arbres) | C |
-| Suivi d'expériences | Local : fichiers/MLflow optionnel ; cloud : SageMaker Experiments | ? |
-| Tests | pytest, moto ou stubs pour AWS, tests de snapshot CDK | P |
-| Qualité du code | ruff, mypy (ou pyright), pre-commit | P |
+| Données locales | pandas, PyArrow, DuckDB | I |
+| Qualité des données | Contrôles bloquants écrits maison (`data/validate.py`) | I |
+| ML | scikit-learn, XGBoost | C (algorithmes), I |
+| Explicabilité | SHAP : contributions exactes de XGBoost (`pred_contribs`), sans la bibliothèque `shap` | I |
+| Suivi d'expériences | Rapports JSON versionnés par empreinte (`data/ml/`) ; cloud : artefacts par exécution sous `runs/` | I |
+| Tests | pytest, faux clients pour AWS (pas de moto), assertions CDK (`aws_cdk.assertions`), analyse des imports (`tests/test_architecture.py`) | I |
+| Qualité du code | ruff, mypy strict, pre-commit | I |
 | CDK | Python | T (D-03) |
 | Frontend | React + Vite (SPA) + bibliothèque de graphiques légère (choix précis en T7.5) ; interface en français | T (D-04) |
 | CI | GitHub Actions avec authentification OIDC vers AWS (pas de clés longues) | P |
@@ -54,4 +56,4 @@ Statut : **C** = confirmé (synthèse) ; **T** = tranché par le propriétaire ;
 
 ## Versions
 
-Les versions exactes sont fixées dans le fichier de verrouillage du gestionnaire de dépendances à l'étape WP0. Aucune version n'est affirmée ici.
+Les versions exactes sont fixées dans `uv.lock`. Seules exceptions écrites en clair, car épinglées ensemble : `aws-cdk-lib` 2.275.0 (`pyproject.toml`) et la CLI `aws-cdk@2.1147.0` (CI, `scripts/aws/*.ps1`, [infra/README.md](../../infra/README.md)), compatibles entre elles.

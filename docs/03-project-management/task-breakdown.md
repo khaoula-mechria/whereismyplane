@@ -4,17 +4,16 @@ Légende : **Prio** P0 = chemin critique MVP, P1 = MVP, P2 = optionnel. **Effort
 
 ## Tâches bloquées (ne pas démarrer)
 
-Détail et conditions dans [decisions-pending.md](../05-decisions/decisions-pending.md), section 3.
+Détail et conditions dans [decisions-pending.md](../05-decisions/decisions-pending.md), section 3 ; avancement et blocages techniques courants (identifiants AWS, Docker…) dans [PROGRESS.md](../PROGRESS.md).
 
 | Tâches | Bloquées par |
 |---|---|
-| T1.1 à T1.6, WP2 | Fichier du dataset non localisé, source et licence non documentées (U-12) |
-| T3.4, T3.7 (partie météo), météo du mode de prédiction D-02 | Faisabilité T-2h non établie (D-01 sous condition, T1.5) |
-| T3.6 | Couverture mensuelle non vérifiée (T1.2) |
-| T5.1 à T9.x (tout déploiement payant) | Estimation de coûts non approuvée (T0.8, point G0) |
-| T8.5 à T8.8 | Modèle Bedrock non vérifié (T8.1, ADR-0012) |
+| T5.2, T5.6, T5.7 (script d'inférence, endpoint SageMaker) | D-23 ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**) : remplacées par l'inférence dans la Lambda si l'ADR est acceptée |
+| T8.5 à T8.8, au-delà de la version de test | Modèle Bedrock non vérifié (T8.1, ADR-0012) |
 | T9.3 | Magasin vectoriel non décidé (T9.2) |
 | Calendrier détaillé | Date limite et temps disponible non fournis (U-03, U-08) |
+
+Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et T3.7 (D-01 vérifiée le 2026-11-13) ; T3.6 (D-17 approuvée le 2026-11-14) ; déploiements payants de l'environnement de test (G0 levé le 2026-11-21, sur demande explicite du propriétaire).
 
 ## WP0 — Fondations (M0, ≈ 4 j)
 
@@ -73,11 +72,11 @@ Détail et conditions dans [decisions-pending.md](../05-decisions/decisions-pend
 | T4.1 | Baselines (prévalence/majorité ; médiane ; heuristique aéroport × heure) | T3.8 | P0 | Métriques | Référence chiffrée |
 | T4.2 | Classification : régression logistique, Random Forest, XGBoost | T4.1 | P0 | Modèles | FR-08 |
 | T4.3 | ~~Régression : linéaire, Random Forest, XGBoost~~ — **reportée (ADR-0017)** ; essais conservés ; à rouvrir si la régression est ajoutée | T4.1 | — | — | — |
-| T4.4 | Gestion du déséquilibre et réglage sur la validation | T4.2, T4.3 | P1 | Paramètres | Pas de réglage sur le test |
+| T4.4 | Gestion du déséquilibre et réglage sur la validation | T4.2 (T4.3 reportée) | P1 | Paramètres | Pas de réglage sur le test |
 | T4.5 | Métriques complètes ; choix du seuil sur la validation (D-08) | T4.4 | P0 | Rapport | FR-09, FR-10, AC-07 |
 | T4.6 | Évaluation finale sur le test (une seule fois) ; erreurs par segment | T4.5 | P0 | Rapport | AC-05 (AC-06 suspendu) |
 | T4.7 | SHAP global et local | T4.6 | P0 | Graphiques + fonction | FR-11 |
-| T4.8 | Fixer les cibles de performance (D-10) ; rapport de modélisation | T4.6 | P0 | Document | **G3** |
+| T4.8 | Fixer les cibles de qualité du modèle (D-22) ; rapport de modélisation | T4.6 | P0 | Document | **G3** |
 | T4.9 | Sauvegarde des artefacts ; bibliothèque `features/` partagée entraînement/service | T4.6 | P0 | Artefacts | R-18 |
 
 ## WP5 — SageMaker (étape 5, ≈ 8 j)
@@ -85,11 +84,11 @@ Détail et conditions dans [decisions-pending.md](../05-decisions/decisions-pend
 | ID | Tâche | Dép. | Prio | Livrable | Critère |
 |---|---|---|---|---|---|
 | T5.1 | Scripts d'entraînement paramétrables, testés en local ; **aucun job payant avant G0** (T0.8) | T4.9, T0.8 | P0 | Scripts | Même résultat qu'en local |
-| T5.2 | Script d'inférence personnalisé (prédiction + SHAP dans l'inférence, D-06 tranchée) | T4.7 | P0 | Script | Parité avec le local |
+| T5.2 | Script d'inférence personnalisé (prédiction + SHAP dans l'inférence, D-06 tranchée) ; si ADR-0018 est acceptée : prédiction + SHAP dans la Lambda (`models/predict.py`) | T4.7 | P0 | Script | Parité avec le local |
 | T5.3 | Pipeline : préparation → entraînement → évaluation → condition → enregistrement | T5.1, T0.6 | P0 | Définition de pipeline | FR-12 |
-| T5.4 | Seuils de qualité dans la condition (D-10) | T4.8, T5.3 | P0 | Condition | AC-09 |
+| T5.4 | Seuils de qualité dans la condition (D-22) | T4.8, T5.3 | P0 | Condition | AC-09 |
 | T5.5 | Model Registry avec approbation manuelle | T5.3 | P0 | Groupe de modèles | AC-09 |
-| T5.6 | Déployer l'endpoint de classification et tester l'invocation | T5.5 | P0 | Endpoint | FR-13 |
+| T5.6 | Déployer l'endpoint de classification et tester l'invocation ; si ADR-0018 est acceptée : promotion du bundle approuvé (`mlops/promote.py`), aucun endpoint | T5.5 | P0 | Endpoint | FR-13 |
 | T5.7 | Procédure d'arrêt/suppression des endpoints ; évaluer l'inférence serverless (D-07) en mesurant coût et limites réels, sans les supposer | T5.6 | P1 | Procédure + note | AC-18 |
 
 ## WP6 — Infrastructure CDK (étape 6, ≈ 6 j)
@@ -98,7 +97,7 @@ Détail et conditions dans [decisions-pending.md](../05-decisions/decisions-pend
 |---|---|---|---|---|---|
 | T6.1 | Squelette CDK en Python (D-03), région `us-east-1`, nommage, étiquettes de coût | T0.2 | P0 | Application CDK | Synthèse réussie (sans déploiement avant G0) |
 | T6.2 | `DataStack` : S3, Glue, workgroup Athena | T6.1, T2.5 | P0 | Stack | AC-12 partiel |
-| T6.3 | Charger les données, exécuter l'ETL Glue, vérifier la parité DuckDB/Athena | T6.2 | P0 | Rapport de parité | FR-03 ; mêmes résultats d'agrégats |
+| T6.3 | Charger les données, exécuter l'ETL (job Glue, ou étape `Prepare` si ADR-0018 est acceptée), vérifier la parité DuckDB/Athena | T6.2 | P0 | Rapport de parité | FR-03 ; mêmes résultats d'agrégats |
 | T6.4 | `MLStack` | T5.6, T6.1 | P0 | Stack | Déploiement reproductible |
 | T6.5 | `BackendStack` (API, Lambdas, rôles) squelette | T6.1 | P0 | Stack | Rôles minimaux |
 | T6.6 | `MonitoringStack` de base : logs, alarmes | T6.5 | P1 | Stack | FR-24 |
@@ -111,7 +110,7 @@ Détail et conditions dans [decisions-pending.md](../05-decisions/decisions-pend
 |---|---|---|---|---|---|
 | T7.1 | Spécification OpenAPI selon D-02, D-05, D-09, D-13 (tranchées) ; confirmer la langue de l'interface (français, U-09) | T0.7 | P0 | Spécification | [api-design.md](../02-architecture/api-design.md) à jour |
 | T7.2 | `/meta` et `/stats/*` via les outils d'analyse | T2.7, T6.5 | P0 | Lambdas | AC-13 |
-| T7.3 | `/predict` : deux modes (saisie manuelle, rejeu d'un vol de test), validation, variables, appel de l'endpoint de classification ; mode dépendant de la météo bloqué si AC-24 non satisfait | T5.6, T4.9, T1.5 | P0 | Lambda | AC-10 |
+| T7.3 | `/predict` : deux modes (saisie manuelle, rejeu d'un vol de test), validation, variables, appel du modèle de classification (endpoint, ou en processus si ADR-0018 est acceptée) ; mode dépendant de la météo bloqué si AC-24 non satisfait | T5.6, T4.9, T1.5 | P0 | Lambda | AC-10 |
 | T7.4 | Clé d'API, limitation de débit (protection du budget), CORS, erreurs communes, identifiant de corrélation | T7.2 | P1 | Configuration | AC-19, AC-20 |
 | T7.5 | Squelette du frontend et `FrontendStack` | T7.1, T6.1 | P1 | Site déployé | Page servie via CloudFront |
 | T7.6 | Dashboard de statistiques | T7.2, T7.5 | P1 | Pages | FR-17 |

@@ -1,6 +1,6 @@
 # AeroPulse (anciennement FlightWise) — Index de la documentation
 
-Documentation de planification et de conception. Les décisions D-01 à D-17 ont été arbitrées ; les éléments « En attente de vérification » et les informations encore à fournir sont listés dans [05-decisions/decisions-pending.md](05-decisions/decisions-pending.md). Le développement ne commence pas pour les tâches qui en dépendent.
+Documentation de planification, de conception et de suivi. Les décisions D-01 à D-22 ont été arbitrées ; D-23 (architecture du déploiement de test, ADR-0018) est **proposée**. Les éléments « En attente de vérification » et les informations encore à fournir sont listés dans [05-decisions/decisions-pending.md](05-decisions/decisions-pending.md). Le développement ne commence pas pour les tâches qui en dépendent. Présentation du dépôt et démarrage rapide : [README racine](../README.md).
 
 ## Lire dans cet ordre
 
@@ -28,8 +28,8 @@ Documentation de planification et de conception. Les décisions D-01 à D-17 ont
 |---|---|
 | [architecture-overview.md](02-architecture/architecture-overview.md) | Style, alternatives, points de vigilance |
 | [technology-stack.md](02-architecture/technology-stack.md) | Technologies, statut confirmé/proposé |
-| [system-components.md](02-architecture/system-components.md) | CMP-01…18, structure du dépôt |
-| [database-design.md](02-architecture/database-design.md) | Zones S3, tables logiques |
+| [system-components.md](02-architecture/system-components.md) | CMP-01…18 et code correspondant, structure du dépôt, règles de dépendance |
+| [database-design.md](02-architecture/database-design.md) | Tables implémentées, zones S3, tables logiques |
 | [api-design.md](02-architecture/api-design.md) | Routes, contrats, outils |
 | [security-design.md](02-architecture/security-design.md) | Menaces, IAM, LLM |
 | Diagrammes | [contexte](02-architecture/diagrams/context.md) · [conteneurs](02-architecture/diagrams/containers.md) · [composants](02-architecture/diagrams/components.md) · [flux de données](02-architecture/diagrams/dataflow.md) · [ER](02-architecture/diagrams/er-diagram.md) · [séquences](02-architecture/diagrams/sequences.md) |
@@ -56,8 +56,8 @@ Documentation de planification et de conception. Les décisions D-01 à D-17 ont
 ### 05 — Décisions
 | Document | Contenu |
 |---|---|
-| [adr/](05-decisions/adr/README.md) | ADR-0001…0018 |
-| [decisions-pending.md](05-decisions/decisions-pending.md) | Registre D-01…D-19 : statuts, blocages, traçabilité |
+| [adr/](05-decisions/adr/README.md) | Index des ADR (à partir d'ADR-0001) |
+| [decisions-pending.md](05-decisions/decisions-pending.md) | Registre D-01…D-23 : statuts, blocages, traçabilité |
 
 ### Pilotage et données
 | Document | Rôle |
@@ -66,8 +66,7 @@ Documentation de planification et de conception. Les décisions D-01 à D-17 ont
 | [PROGRESS.md](PROGRESS.md) | État courant, prochaines actions (vivant) |
 | [dataset-card.md](dataset-card.md) | Dataset NYC 2023–2025 : annoncé vs vérifié, licences, cutoff T-1h, test T-2h |
 | [data-acquisition-study.md](data-acquisition-study.md) | Étude : échantillon Mostly Right vs reconstruction BTS + NOAA, volumes, ETL, tests |
-| [data-dictionary.md](data-dictionary.md) | Dictionnaire de données (squelette, à remplir en T1.3) |
-| [04-quality/cost-estimate.md](04-quality/cost-estimate.md) | Budget 100 USD/mois, garde-fous, estimation à produire (G0) |
+| [data-dictionary.md](data-dictionary.md) | Dictionnaire de données : 33 colonnes, disponibilité à T-2h, correspondance BTS/NOAA |
 
 ## Conventions d'identifiants
 

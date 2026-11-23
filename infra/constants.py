@@ -18,4 +18,3 @@ BUNDLE_POINTER_KEY = "releases/current.json"
 PREVIOUS_POINTER_KEY = "releases/previous.json"
 PROCESSED_PREFIX = "processed/flights/"
 RAW_PREFIX = "raw/"
-CDK_CLI = "aws-cdk@2.1147.0"  # version épinglée, compatible avec aws-cdk-lib 2.275.0

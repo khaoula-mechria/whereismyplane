@@ -27,7 +27,7 @@ Non déployé par défaut : l'assistant `/v1/chat` (version de test, voir ci-des
 
 1. **Identifiants AWS valides** sur le poste : `aws configure` avec une clé d'accès d'un utilisateur IAM, ou `aws configure sso`. Vérifier avec `uv run python scripts/aws/aeropulse_aws.py whoami`. Ne jamais mettre de clé dans le dépôt.
 2. **Docker Desktop démarré** (construction de l'image linux/amd64, environ 2 Go).
-3. Node.js ≥ 20 (`npx` télécharge la CLI CDK épinglée `aws-cdk@2.1147.0`).
+3. Node.js ≥ 20 (`npx` télécharge la CLI CDK épinglée `aws-cdk@2.1147.0`, compatible avec `aws-cdk-lib` 2.275.0 de `pyproject.toml`).
 4. Données locales présentes : `data/raw/`, `data/processed/flights/`, `data/ml/release/`, `data/serving/` (non versionnées).
 5. Recommandé : mettre à jour l'AWS CLI (la version 2.0.30 installée date de 2020 et ne connaît pas SageMaker Pipelines ; les scripts utilisent boto3, pas la CLI).
 

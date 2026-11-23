@@ -72,14 +72,14 @@
 - **Critères de fin** :
   - pipeline : préparation, entraînement, métriques, contrôle qualité ;
   - modèles validés enregistrés dans le Model Registry ;
-  - un endpoint de classification déployable et supprimable.
+  - un endpoint de classification déployable et supprimable — si [ADR-0018](05-decisions/adr/0018-aws-test-deployment-architecture.md) (proposée) est acceptée : modèle approuvé promu sous forme de bundle S3 et servi par la Lambda, aucun endpoint.
 
 ### Étape 6 — Infrastructure avec CDK
 - **Où** : AWS
 - **Dépend de** : 5 (peut démarrer en parallèle pour `DataStack`)
 - **Résultat attendu** : services AWS déployables.
 - **Critères de fin** :
-  - stacks : Data, ML, Backend, Frontend, AI, Monitoring (Network seulement si nécessaire) ;
+  - stacks : Data, ML, Backend, Frontend, AI, Monitoring (Network seulement si nécessaire) ; dans le code actuel, l'assistant est un construct optionnel de Backend, pas une stack séparée ;
   - moindre privilège IAM, chiffrement, aucun secret dans le code ;
   - déploiement et destruction reproductibles.
 
@@ -88,7 +88,7 @@
 - **Dépend de** : 6
 - **Résultat attendu** : application utilisable.
 - **Critères de fin** :
-  - flux de prédiction : frontend, API Gateway, Lambda, endpoints SageMaker ;
+  - flux de prédiction : frontend, API Gateway, Lambda, endpoint SageMaker (ou modèle dans la Lambda si ADR-0018 est acceptée) ;
   - validation des entrées côté Lambda ;
   - dashboard avec statistiques par compagnie, aéroport et itinéraire.
 
@@ -98,7 +98,7 @@
 - **Résultat attendu** : assistant analytique et prédictif.
 - **Critères de fin** :
   - 7 outils : `get_flight_statistics`, `get_airport_delay_statistics`, `get_airline_delay_statistics`, `get_route_delay_statistics`, `predict_flight_delay`, `explain_prediction`, `generate_delay_report` ;
-  - requêtes Athena paramétrées, filtres autorisés, limites de résultats, lecture seule ;
+  - requêtes paramétrées (module `analytics/`, même SQL sous DuckDB et Athena), filtres autorisés, limites de résultats, lecture seule ;
   - réponses avec source et période ;
   - SHAP présenté comme influence, pas comme causalité.
 

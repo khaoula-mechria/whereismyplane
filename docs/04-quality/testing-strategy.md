@@ -9,10 +9,11 @@ Objectif : prouver les critères de [acceptance-criteria.md](../01-planning/acce
 | Unitaire | Nettoyage, variables, cibles, validation des outils, calcul des seuils | pytest | Local + CI | AC-02, AC-13, AC-15 |
 | Données | Schéma, plages, doublons, dates, volumétrie | Contrôles de validation (pandera ou équivalent) | Pipeline + CI sur échantillon | AC-01, AC-02 |
 | Non-fuite | Variables autorisées, historique strictement antérieur | pytest sur cas construits | Local + CI | AC-03, AC-04 |
-| Modèle | Métriques vs baseline, stabilité, parité entraînement/service | pytest + rapport | Local, pipeline | AC-05, AC-06, AC-07 |
+| Modèle | Métriques vs baseline, stabilité, parité entraînement/service | pytest + rapport | Local, pipeline | AC-05, AC-07 (AC-06 suspendu, ADR-0017) |
 | Contrat d'API | Formes de requêtes/réponses, codes d'erreur | Tests d'intégration contre spécification OpenAPI | CI + dev AWS | AC-10 |
 | Intégration AWS | Lambda ↔ Athena/SageMaker, parité DuckDB/Athena | Environnement `dev`, jeux réduits | À la demande | AC-12, T6.3 |
 | Infrastructure | Synthèse CDK, politiques IAM, ressources attendues | Tests de snapshot/assertions CDK | CI | AC-12, AC-19 |
+| Architecture | Règles de dépendance : `tools/` sans Bedrock ni `api/`, `features/` sans couche supérieure, SQL seulement dans `analytics/`, `assistant/` sans SQL | Analyse statique des imports et des chaînes (`tests/test_architecture.py`) | Local + CI | Règles de [system-components.md](../02-architecture/system-components.md) |
 | Évaluation de l'assistant | Choix d'outil, véracité des chiffres, refus, adversarial | Jeu versionné + script d'évaluation | À la demande, avant chaque jalon | AC-14 à AC-17 |
 | Bout en bout | Parcours UC-01, UC-02, UC-04 | Scénarios manuels, puis navigateur automatisé en option | Avant livraison | AC-21 |
 | Performance | Latence de `/predict`, `/stats`, `/chat` | Mesure CloudWatch + script de charge léger | À la demande | AC-11 |
@@ -84,6 +85,6 @@ Principe : **tout est testé en local d'abord** ; le passage à AWS ne se fait q
 | 1. Unitaire et intégration en processus | pytest | validation, variables T-2h, service (modes saisie et rejeu), handler (événements API Gateway simulés), parité avec `ml_dataset`, assemblage du contexte d'image (intégrité du modèle) | **Fait** (81 tests ; parité vérifiée sur 3 000 vols réels) |
 | 2a. Image Lambda | Docker + émulateur d'invocation Lambda (inclus dans l'image de base AWS) | image construite, saisie et rejeu, erreurs 400/404/422, latence à chaud | **Fait** (2026-11-14) |
 | 2b. Émulation AWS | **LocalStack** (Docker) | S3, Lambda, API Gateway, IAM, CloudWatch Logs : déploiement de l'infrastructure et appels HTTP vers `/v1/predict` | **Bloqué** : l'image actuelle exige un **jeton d'authentification** (compte LocalStack) ; décision du propriétaire en attente |
-| 3. AWS réel | CDK + compte AWS | SageMaker, Bedrock, Athena/Glue réels, Budgets | **Interdit tant que G0 n'est pas approuvée et que le propriétaire n'a pas donné le signal** |
+| 3. AWS réel | CDK + compte AWS | SageMaker, Bedrock, Athena/Glue réels, Budgets | G0 levé pour l'environnement de test le 2026-11-21 (demande explicite du propriétaire) ; **pas encore exécuté**, voir [PROGRESS.md](../PROGRESS.md) |
 
 Limites connues de l'émulation (à ne pas supposer résolues) : **SageMaker** (endpoints, pipelines, Model Registry) et **Bedrock** ne sont pas couverts, ou seulement dans les éditions payantes de LocalStack : à vérifier avant de s'y fier. La route de prédiction est donc testée derrière le contrat `ModelBackend` (modèle en processus aujourd'hui) ; l'implémentation SageMaker de ce contrat est testée avec un client `boto3` simulé (Stubber) en local, et **réellement seulement sur AWS**. Les résultats LocalStack ne prouvent ni les coûts, ni les quotas, ni la latence AWS.

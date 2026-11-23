@@ -53,6 +53,8 @@ Parallélisme possible :
 | D (après G0) | API Gateway, Lambda, CloudFront, Bedrock (à la requête, modèle à vérifier) | Endpoints créés pour la démonstration uniquement |
 | E (après G0) | Knowledge Base (coût de base à vérifier avant) | Supprimée après la démonstration si le coût est fixe |
 
+Déploiement de test implémenté ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**) : aucun endpoint SageMaker, seuls les jobs du pipeline sont facturés à l'exécution ; G0 a été levé pour cet environnement le 2026-11-21 (recalcul : [cost-estimate.md](../04-quality/cost-estimate.md) §10).
+
 Aucun coût n'est affirmé ici : voir [cost-estimate.md](../04-quality/cost-estimate.md). Les alertes AWS Budgets (50/80/100 %) ne coupent pas les dépenses : vérification régulière des ressources actives à chaque session.
 
 ## 5. Méthode de travail

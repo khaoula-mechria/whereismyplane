@@ -1,6 +1,72 @@
 # Diagramme de conteneurs
 
-Les unités déployables d'AeroPulse (région `us-east-1`) et leurs échanges. Les endpoints SageMaker sont temporaires (D-07).
+Les unités déployables d'AeroPulse (région `us-east-1`) et leurs échanges.
+
+## 1. Déploiement de test implémenté (ADR-0018, proposée)
+
+Ce que synthétise `infra/app.py` ([infra/README.md](../../../infra/README.md)) ; **rien n'est déployé à ce jour**. [ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md) est **proposée** (D-23 en attente) : aucun endpoint SageMaker, préparation en SageMaker Processing, Glue réduit au catalogue.
+
+```mermaid
+flowchart LR
+    user(["Utilisateur"])
+    maint(["Mainteneur"])
+
+    subgraph edge ["Diffusion (AeroPulse-Frontend)"]
+        cf["CloudFront<br/>même origine, CSP stricte"]
+        s3web[("S3 privé<br/>console de test")]
+    end
+
+    subgraph app ["Application (AeroPulse-Backend)"]
+        apigw["API Gateway REST<br/>clé d'API, 5 req/s, 2 000 req/jour"]
+        lpred["Lambda predict<br/>/v1/predict, /v1/health<br/>modèle + SHAP en processus"]
+        lstats["Lambda stats<br/>/v1/meta, /v1/stats<br/>DuckDB en lecture seule"]
+        lchat["Lambda chat (option)<br/>/v1/chat, 1 req/s"]
+    end
+
+    bedrock["Bedrock<br/>modèle non choisi"]
+
+    subgraph ml ["ML (AeroPulse-ML)"]
+        pipe["SageMaker Pipeline<br/>Prepare → Train → Evaluate → Register"]
+        reg["Model Registry<br/>approbation manuelle"]
+        promote["Lambda Promote<br/>règle EventBridge"]
+    end
+
+    subgraph data ["Données (AeroPulse-Data)"]
+        s3[("S3 privé<br/>raw / processed / runs / releases")]
+        glue["Glue<br/>catalogue seul"]
+        athena["Athena<br/>1 Go max par requête"]
+    end
+
+    subgraph mon ["Supervision (AeroPulse-Monitoring)"]
+        cw["CloudWatch<br/>alarmes"]
+        budget["AWS Budgets<br/>100 USD/mois"]
+        guard["Lambda garde-fou<br/>endpoints actifs ?"]
+    end
+
+    user --> cf --> s3web
+    cf -- "/v1/*" --> apigw
+    apigw --> lpred & lstats
+    apigw -.-> lchat
+    lchat -.-> bedrock
+    lpred -- "lit le bundle vérifié<br/>(releases/current.json)" --> s3
+    lstats -- "copie processed/" --> s3
+    lchat -.-> s3
+    maint -- "dépôt raw/, lancement" --> pipe
+    pipe -- "processed/, runs/" --> s3
+    pipe --> reg -- "paquet approuvé" --> promote -- "releases/" --> s3
+    athena --> s3
+    athena -. catalogue .-> glue
+    lpred & lstats & lchat --> cw
+    guard -. "contrôle quotidien" .-> ml
+```
+
+Légende : trait plein = flux du déploiement de test ; pointillé = option (assistant, activé seulement avec `-c bedrock_model_id=...`) ou métadonnée.
+
+La Lambda `chat` appelle les fonctions d'analyse et de prédiction **en bibliothèque**, dans le même processus (même image d'exécution), et non en invoquant les autres Lambdas. Athena sert à l'analyse ad hoc et au contrôle de parité avec DuckDB (T6.3) ; l'API ne l'interroge pas.
+
+## 2. Conception d'origine (ADR-0007, modifiée par ADR-0017)
+
+Cible tant que D-23 n'est pas tranchée : un endpoint SageMaker de classification, **temporaire** (D-07), et un job ETL Glue.
 
 ```mermaid
 flowchart LR
@@ -52,9 +118,7 @@ flowchart LR
     glue --> s3
     athena -.catalogue.-> glue
     lpred --> epc
-    lpred --> epr
     pipe --> reg --> epc
-    reg --> epr
     s3 --> pipe
     lstats --> cw
     lpred --> cw
@@ -62,8 +126,6 @@ flowchart LR
     epc --> cw
 ```
 
-Légende : trait plein = flux MVP ; trait pointillé = optionnel ou métadonnée.
-
-Remarque : la boucle d'outils peut appeler les fonctions d'analyse et de prédiction en direct (appel de bibliothèque dans la même Lambda ou invocation interne). Le choix (une Lambda ou plusieurs) est un détail d'implémentation à trancher en T7 selon la taille du paquet de déploiement et les besoins d'isolation IAM.
+Légende : trait plein = flux MVP ; trait pointillé = optionnel ou métadonnée. Un seul endpoint depuis ADR-0017 (la régression est reportée).
 
 Voir aussi : [components.md](components.md), [system-components.md](../system-components.md).

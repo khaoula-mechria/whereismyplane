@@ -17,6 +17,18 @@ Statut : conception **[Proposée]** à finaliser en T7.1 (OpenAPI) ; décisions 
 
 Paramètres communs des routes `stats` : `from`, `to` (dates ISO, dans la plage de données), `min_sample` (non modifiable à la baisse sous le seuil du serveur).
 
+**Implémenté (2026-11-21, non déployé)** — `infra/stacks/backend_stack.py`, toutes les routes avec clé d'API :
+
+| Méthode | Chemin | Gestionnaire | Écart avec la conception ci-dessus |
+|---|---|---|---|
+| GET | `/v1/health` | `api/predict_handler.py` | Renvoie la version du modèle chargé (pas d'endpoint ML à interroger, ADR-0018 proposée) |
+| POST | `/v1/predict` | `api/predict_handler.py` | Conforme (saisie manuelle ou `flight_id` rejoué) ; réponse avec `mode`, `weather` et, en rejeu, `observed` |
+| GET | `/v1/meta` | `api/stats_handler.py` | Conforme |
+| GET | `/v1/stats/{dimension}` | `api/stats_handler.py` | Une route paramétrée (`carrier`, `airport`, `route`) au lieu de `summary`, `airports/{code}`, `airlines/{code}`, `routes/{o}-{d}` ; filtres `carrier`, `origin`, `destination`, `year`, `month`, `limit` (pas encore `from`/`to`) ; tout autre paramètre → 400 |
+| POST | `/v1/chat` | `api/assistant_handler.py` | Synthétisée seulement avec `-c bedrock_model_id=...` (voir plus bas) |
+
+Codes d'erreur effectivement renvoyés : `400 invalid_parameter`, `404 flight_not_found` / `not_found`, `405 method_not_allowed`, `422 out_of_coverage` (date hors de la période des données), `503 model_unavailable` (aucun bundle de modèle valide) / `data_unavailable`, `500 internal_error` sans détail interne ; `429` est renvoyé par API Gateway (plan d'usage). La spécification OpenAPI (T7.1) reste à écrire.
+
 ## 2. Contrats
 
 ### `GET /v1/stats/airlines/{code}?from=2024-03-01&to=2024-03-31`

@@ -1,6 +1,6 @@
 # Diagramme entité-relation (lac de données)
 
-Colonnes **indicatives** : à confirmer à l'étape 1 (U-01) sur le dataset NYC 2023–2025, dont les 33 variables annoncées ne sont pas encore connues ([data-dictionary.md](../../data-dictionary.md)). Les noms `dep_delay` et les concepts viennent de la synthèse ; le reste est proposé. L'existence d'une table météo séparée (`WEATHER_OBS`) n'est pas établie.
+Modèle **logique de conception**, colonnes indicatives. Le schéma réel est documenté ailleurs : les 33 colonnes du fichier de vols dans [data-dictionary.md](../../data-dictionary.md), les variables du jeu ML dans `config.FEATURE_COLUMNS`, les tables physiques dans [database-design.md](../database-design.md) (§0). Écarts connus avec l'implémentation : la météo vient d'une source séparée (NOAA Global Hourly, observations horodatées en UTC, jointes à T-2h), ce qui correspond à `WEATHER_OBS` ; il n'y a pas de tables `AIRLINES` ni `AIRPORTS` (codes portés par les vols) ; les agrégats exportés (`data/analytics/{carrier,airport,route}.parquet`) couvrent toute la période (`period_start`, `period_end`, `n_flights`, `n_scored`, `n_delayed`…), les statistiques filtrées par `year` ou `month` étant calculées à la requête sur `processed/flights`.
 
 ```mermaid
 erDiagram
@@ -30,7 +30,7 @@ erDiagram
         double distance
         timestamp scheduled_departure
         timestamp actual_departure "interdit en variable ML"
-        double dep_delay "cible, négatif = avance"
+        double dep_delay "observé, base de is_delayed, négatif = avance"
         int year
         int month
     }

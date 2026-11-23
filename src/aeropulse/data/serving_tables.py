@@ -24,8 +24,6 @@ import pandas as pd
 from aeropulse import config
 from aeropulse.data import weather
 
-HISTORY_KINDS = ("carrier", "origin", "route", "origin_hour")
-
 
 def history_keys(flights: pd.DataFrame) -> dict[str, pd.Series]:
     """Clé texte de chaque type d'historique (même définition qu'à l'entraînement)."""
