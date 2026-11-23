@@ -1,0 +1,39 @@
+// Constantes d'affichage du frontend, regroupées ici (seul endroit côté navigateur).
+//
+// Les valeurs de référence sont dans `src/aeropulse/config.py` et `scripts/export_site_data.py` ;
+// `about.json` (exporté) redonne au site la période, les bandes de risque et leur vérification.
+
+/**
+ * Dossier des données exportées par `scripts/export_site_data.py`, relatif à la page.
+ * En développement, le serveur Vite le sert depuis `data/site/` (jamais copié dans `dist/`).
+ */
+export const SITE_DATA_BASE = "site-data";
+
+/** Aéroports de départ, dans l'ordre d'affichage. */
+export const AIRPORT_CODES = ["JFK", "EWR", "LGA"] as const;
+export type AirportCode = (typeof AIRPORT_CODES)[number];
+
+/** Noms courts affichés (repli avant le chargement de `about.json`). */
+export const AIRPORT_SHORT: Readonly<Record<AirportCode, string>> = {
+  JFK: "JFK",
+  EWR: "Newark",
+  LGA: "LaGuardia",
+};
+
+/**
+ * Bandes de risque (repli avant `about.json`) : Low sous le seuil de décision du modèle (0,20),
+ * High à partir de 0,40. Mêmes valeurs que `LOW_MAX` et `MEDIUM_MAX` de l'export.
+ */
+export const RISK_BANDS = { lowBelow: 0.2, highFrom: 0.4 } as const;
+
+/** Horizon de prédiction (minutes) : le risque d'un vol est estimé 2 h avant son départ. */
+export const HORIZON_MIN = 120;
+
+/** Retard au-delà duquel un vol compte comme « en retard » (cible du modèle). */
+export const LATE_AFTER_MIN = 15;
+
+/** Limite de la route `/v1/chat` (côté serveur : `assistant_handler.MAX_MESSAGE_CHARS`). */
+export const CHAT_MAX_CHARS = 1000;
+
+/** Délais côté client (API Gateway coupe à 29 s). */
+export const TIMEOUT_MS = { data: 15_000, chat: 30_000 } as const;

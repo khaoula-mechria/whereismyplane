@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="AeroPulse estimates, two hours before departure, the chance that a flight from JFK, Newark or LaGuardia leaves more than 15 minutes late, and explains why." />
+    <title>AeroPulse — Will your flight leave on time?</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body data-page="home">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="scene-fallback" class="scene-fallback" aria-hidden="true" hidden></div>
+
+    <header class="topbar">
+      <a class="brand" href="#/home"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">AeroPulse</span></a>
+      <nav class="nav" aria-label="Main">
+        <ul>
+          <li><a href="#/home" data-nav="home"><span class="nav-icon" aria-hidden="true">⌂</span>Home</a></li>
+          <li><a href="#/flight" data-nav="flight"><span class="nav-icon" aria-hidden="true">🎫</span>My flight</a></li>
+          <li><a href="#/airports" data-nav="airports"><span class="nav-icon" aria-hidden="true">▦</span>Airports</a></li>
+          <li><a href="#/departures" data-nav="departures"><span class="nav-icon" aria-hidden="true">✈</span>Departures</a></li>
+          <li><a href="#/assistant" data-nav="assistant"><span class="nav-icon" aria-hidden="true">✦</span>Assistant</a></li>
+        </ul>
+      </nav>
+      <div class="topbar-tools">
+        <button type="button" class="icon-btn" id="btn-about" aria-label="About AeroPulse" title="About">ⓘ</button>
+        <button type="button" class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <!-- Home : tarmac -->
+      <section id="page-home" class="page page-home" aria-labelledby="home-title">
+        <div class="hero">
+          <p class="kicker">JFK · Newark · LaGuardia</p>
+          <h1 id="home-title" tabindex="-1">Will your flight leave on time?</h1>
+          <p class="lead">Two hours before departure, AeroPulse estimates the chance that a flight leaves more than 15 minutes late, and tells you why.</p>
+          <div class="actions">
+            <a class="btn primary" href="#/flight">Check my flight</a>
+            <a class="btn" href="#/departures">See departures</a>
+            <a class="btn" href="#/airports">Explore airports</a>
+            <a class="btn" href="#/assistant">Ask the assistant</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- My flight : porte d'embarquement -->
+      <section id="page-flight" class="page" aria-labelledby="flight-title" hidden>
+        <div class="panel panel-pass">
+          <div class="board-head">
+            <div>
+              <h1 id="flight-title" tabindex="-1">My flight</h1>
+              <p class="muted board-date">Find your flight to see its delay risk, estimated 2 hours before departure.</p>
+            </div>
+            <nav id="pass-tabs" class="tabs-nav" aria-label="Airport"></nav>
+          </div>
+          <div id="pass-finder" class="pass-finder">
+            <label for="pass-search">Flight number, airline or destination</label>
+            <input type="search" id="pass-search" placeholder="e.g. B6 2073, Delta, LAX" autocomplete="off" spellcheck="false" />
+            <p id="pass-hint" class="fine" role="status"></p>
+            <ul id="pass-results" class="pass-results" aria-label="Matching flights"></ul>
+          </div>
+          <div id="pass-card"></div>
+        </div>
+      </section>
+
+      <!-- Airports : cabine centrale -->
+      <section id="page-airports" class="page" aria-label="Airports" hidden>
+        <div class="panel">
+          <div id="airports-view"></div>
+        </div>
+      </section>
+
+      <!-- Departures : cockpit -->
+      <section id="page-departures" class="page" aria-labelledby="dep-title" hidden>
+        <div class="panel panel-board">
+          <div class="board-head">
+            <div>
+              <h1 id="dep-title" tabindex="-1">Departures</h1>
+              <p id="dep-date" class="muted board-date"></p>
+            </div>
+            <nav id="dep-tabs" class="tabs-nav" aria-label="Airport"></nav>
+          </div>
+          <div class="clock" role="group" aria-label="Clock">
+            <button type="button" class="btn small" id="clock-play" aria-pressed="false">▶ Play</button>
+            <label for="clock-range" class="clock-label">Clock <output id="clock-out" for="clock-range">08:00</output></label>
+            <input type="range" id="clock-range" />
+          </div>
+          <p class="fine board-hint">Each flight's risk appears 2 hours before departure. Pick a flight to see why.</p>
+          <div id="dep-status"></div>
+          <div id="dep-scroll" class="board-scroll">
+            <table class="table board">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Flight</th>
+                  <th scope="col">To</th>
+                  <th scope="col" class="col-airline">Airline</th>
+                  <th scope="col">Risk</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="dep-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Assistant : office avant -->
+      <section id="page-assistant" class="page" aria-labelledby="assistant-title" hidden>
+        <div class="panel panel-chat">
+          <h1 id="assistant-title" tabindex="-1">Assistant</h1>
+          <p class="muted" id="assistant-mode"></p>
+          <div id="chat-chips" class="chips" aria-label="Suggested questions"></div>
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form">
+            <label for="chat-input" class="sr-only">Your question</label>
+            <textarea id="chat-input" rows="2" placeholder="Ask about delays at JFK, Newark or LaGuardia…"></textarea>
+            <button type="submit" class="btn primary" id="chat-send">Send</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <aside id="drawer" class="drawer" aria-labelledby="drawer-title" hidden>
+      <div class="drawer-head">
+        <h2 id="drawer-title" tabindex="-1"></h2>
+        <button type="button" class="icon-btn" id="drawer-close" aria-label="Close details">✕</button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </aside>
+
+    <dialog id="settings" class="dialog" aria-labelledby="settings-title">
+      <div class="dialog-head">
+        <h2 id="settings-title">AeroPulse</h2>
+        <form method="dialog"><button class="icon-btn" aria-label="Close">✕</button></form>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Settings and about">
+        <button type="button" role="tab" id="tab-settings" aria-controls="pane-settings" aria-selected="true">⚙ Settings</button>
+        <button type="button" role="tab" id="tab-about" aria-controls="pane-about" aria-selected="false" tabindex="-1">ⓘ About</button>
+      </div>
+      <section id="pane-settings" role="tabpanel" aria-labelledby="tab-settings">
+        <form id="settings-form" novalidate>
+          <h3>API key</h3>
+          <p class="fine">Lets the assistant answer your own questions. The key stays in this browser tab and is only sent to the AeroPulse API.</p>
+          <label for="set-key">Key</label>
+          <div class="field-row">
+            <input type="password" id="set-key" autocomplete="off" spellcheck="false" />
+            <button type="button" class="btn small" id="set-reveal" aria-pressed="false">Show</button>
+          </div>
+          <label for="set-url">API address <span class="muted">(optional)</span></label>
+          <input type="url" id="set-url" placeholder="Same site" autocomplete="off" spellcheck="false" />
+          <p id="set-error" class="field-error" role="alert"></p>
+          <div class="actions">
+            <button type="submit" class="btn primary">Save</button>
+            <button type="button" class="btn" id="set-forget">Forget key</button>
+          </div>
+          <p id="set-saved" class="fine" role="status"></p>
+          <h3>Display</h3>
+          <label class="check"><input type="checkbox" id="set-motion" /> Reduce motion (no camera flights)</label>
+          <label class="check"><input type="checkbox" id="set-3d" /> Turn off the 3D view</label>
+        </form>
+      </section>
+      <section id="pane-about" role="tabpanel" aria-labelledby="tab-about" class="about" hidden></section>
+    </dialog>
+
+    <noscript><p class="noscript">AeroPulse needs JavaScript.</p></noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
