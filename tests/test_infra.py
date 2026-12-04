@@ -15,7 +15,7 @@ from aws_cdk import assertions
 
 from infra.app import build_app
 from infra.constants import MODEL_PACKAGE_GROUP
-from infra.settings import Settings, SettingsError
+from infra.settings import Settings, SettingsError, parse_emails
 
 
 @pytest.fixture(scope="module")
@@ -23,7 +23,10 @@ def stacks(tmp_path_factory: pytest.TempPathFactory) -> dict[str, cdk.Stack]:
     image = tmp_path_factory.mktemp("image")
     (image / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8")
     app = cdk.App(
-        context={"budget_email": "alertes@example.com", "runtime_image_dir": str(image)},
+        context={
+            "budget_email": "alertes@example.com, suivi@example.org",
+            "runtime_image_dir": str(image),
+        },
         outdir=str(tmp_path_factory.mktemp("cdk.out")),
     )
     return build_app(app)
@@ -47,8 +50,21 @@ def test_settings_require_budget_email_and_image(tmp_path: Path) -> None:
         )
 
 
-def test_region_is_us_east_1(stacks: dict[str, cdk.Stack]) -> None:
-    assert {s.region for s in stacks.values()} == {"us-east-1"}  # ADR-0011
+def test_budget_emails_are_split_deduplicated_and_validated() -> None:
+    assert parse_emails("a@b.co, c@d.org;a@b.co ,") == ("a@b.co", "c@d.org")
+    for bad in ("", " , ", "a@b.co, pas-une-adresse", "a@b.co c@d.org"):
+        with pytest.raises(SettingsError, match="budget"):
+            parse_emails(bad)
+    with pytest.raises(SettingsError, match="au plus"):
+        parse_emails(",".join(f"u{i}@exemple.org" for i in range(11)))
+
+
+def test_region_is_eu_north_1(stacks: dict[str, cdk.Stack]) -> None:
+    others = {name: s.region for name, s in stacks.items() if name != "budget"}
+    assert set(others.values()) == {"eu-north-1"}  # ADR-0021
+    # AWS::Budgets::Budget n'existe pas dans CloudFormation en eu-north-1 : seule exception.
+    assert stacks["budget"].region == "us-east-1"
+    assert not _resources(assertions.Template.from_stack(stacks["budget"]), "AWS::SNS::Topic")
 
 
 def test_no_sagemaker_endpoint_anywhere(templates: dict[str, assertions.Template]) -> None:
@@ -125,6 +141,26 @@ def test_sagemaker_role_can_only_pass_itself(templates: dict[str, assertions.Tem
     assert '"Action": "*"' not in policies and '"Action": "s3:*"' not in policies
 
 
+def test_sagemaker_role_can_register_in_its_group_only(
+    templates: dict[str, assertions.Template],
+) -> None:
+    """L'étape RegisterModel appelle CreateModelPackageGroup même si le groupe existe."""
+    statements = [
+        st
+        for policy in _resources(templates["ml"], "AWS::IAM::Policy").values()
+        for st in policy["Properties"]["PolicyDocument"]["Statement"]
+        if st.get("Sid") == "ModelRegistry"
+    ]
+    assert len(statements) == 1
+    (st,) = statements
+    assert {"sagemaker:CreateModelPackageGroup", "sagemaker:CreateModelPackage"} <= set(
+        st["Action"]
+    )
+    resources = json.dumps(st["Resource"])
+    assert f"model-package-group/{MODEL_PACKAGE_GROUP}" in resources
+    assert "*" not in resources.replace(f"model-package/{MODEL_PACKAGE_GROUP}/*", "")
+
+
 def test_api_requires_key_and_is_throttled(templates: dict[str, assertions.Template]) -> None:
     t = templates["backend"]
     methods = _resources(t, "AWS::ApiGateway::Method")
@@ -153,7 +189,8 @@ def test_every_log_group_has_retention(templates: dict[str, assertions.Template]
 
 
 def test_budget_alerts_at_50_80_100_percent(templates: dict[str, assertions.Template]) -> None:
-    (budget,) = _resources(templates["monitoring"], "AWS::Budgets::Budget").values()
+    assert not _resources(templates["monitoring"], "AWS::Budgets::Budget")
+    (budget,) = _resources(templates["budget"], "AWS::Budgets::Budget").values()
     props = budget["Properties"]
     assert props["Budget"]["BudgetLimit"] == {"Amount": 100, "Unit": "USD"}
     thresholds = sorted(
@@ -161,6 +198,17 @@ def test_budget_alerts_at_50_80_100_percent(templates: dict[str, assertions.Temp
         for n in props["NotificationsWithSubscribers"]
     )
     assert thresholds == [("ACTUAL", 50), ("ACTUAL", 80), ("ACTUAL", 100), ("FORECASTED", 100)]
+    expected = [
+        {"SubscriptionType": "EMAIL", "Address": "alertes@example.com"},
+        {"SubscriptionType": "EMAIL", "Address": "suivi@example.org"},
+    ]
+    for n in props["NotificationsWithSubscribers"]:
+        assert n["Subscribers"] == expected  # chaque adresse reçoit chaque alerte
+    subscriptions = _resources(templates["monitoring"], "AWS::SNS::Subscription").values()
+    assert sorted(s["Properties"]["Endpoint"] for s in subscriptions) == [
+        "alertes@example.com",
+        "suivi@example.org",
+    ]
     templates["monitoring"].resource_count_is("AWS::CloudWatch::Alarm", 5)
 
 
@@ -261,10 +309,10 @@ def test_assistant_route_is_throttled_and_least_privilege(
         {
             "Fn::Join": [
                 "",
-                ["arn:aws:bedrock:us-east-1::foundation-model/vendor.modele-de-test-v1:0"],
+                ["arn:aws:bedrock:eu-north-1::foundation-model/vendor.modele-de-test-v1:0"],
             ]
         }
-    ] or bedrock == ["arn:aws:bedrock:us-east-1::foundation-model/vendor.modele-de-test-v1:0"]
+    ] or bedrock == ["arn:aws:bedrock:eu-north-1::foundation-model/vendor.modele-de-test-v1:0"]
     assistant_templates["monitoring"].has_resource_properties(
         "AWS::CloudWatch::Alarm", {"AlarmDescription": "Erreurs de la Lambda de l'assistant"}
     )
@@ -273,8 +321,8 @@ def test_assistant_route_is_throttled_and_least_privilege(
 def test_bedrock_resources_for_cross_region_profiles() -> None:
     from infra.stacks.ai_stack import bedrock_resources
 
-    assert bedrock_resources("us.vendor.modele-v1:0", "123456789012") == [
-        "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.vendor.modele-v1:0",
+    assert bedrock_resources("eu.vendor.modele-v1:0", "123456789012") == [
+        "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/eu.vendor.modele-v1:0",
         "arn:aws:bedrock:*::foundation-model/vendor.modele-v1:0",
     ]
 

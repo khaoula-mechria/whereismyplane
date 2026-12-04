@@ -12,7 +12,7 @@ Légende : **[V]** vérifié (source indiquée) · **[H]** hypothèse · **[?]**
 | Éditeur | Mostly Right (`mostlyrightmd`) — https://mostlyright.md/datasets/nyc-flight-delays-and-weather-januaryjuly-2025 | [V] |
 | Version publiée | publié le 2026-09-14, mis à jour le 2026-10-01 (catalogue) ; la page affichait aussi « v4 » et une cadence « Daily » alors que le texte dit « monthly BTS exports » | [V] affichage, incohérence [?] |
 | Sources d'origine déclarées | BTS On-Time Reporting, NOAA Global Hourly, historique des stations ISD ; OurAirports pour les aéroports | [V] déclaré par l'éditeur |
-| Licence de la table | champ `license` du catalogue : **`null`** ; texte : « government-data public-domain assertions » | [V] ; **licence formelle non établie [?]** |
+| Licence de la table | champ `license` du catalogue : **`null`** ; texte : « government-data public-domain assertions » | [V] ; **licence formelle non établie [?]** ; dépôt dans le bucket S3 privé du projet autorisé par le propriétaire, risque accepté (D-24, [ADR-0020](05-decisions/adr/0020-licensed-data-private-storage.md), 2026-11-25) |
 | Accès gratuit | échantillon public de 500 lignes ; au-delà : compte (allocation de 100 000 lignes/mois, partagée) ou abonnement | [V] |
 | Téléchargement complet | **effectué** par le propriétaire avec un compte Pro (décision postérieure à l'étude initiale, qui excluait l'abonnement) | [V] |
 | Emplacement local du fichier | `data/raw/nyc_flight_delays_ml.parquet` (27 539 025 octets), non versionné ; conditions de la table : licence `null`, ne pas redistribuer | [V] |

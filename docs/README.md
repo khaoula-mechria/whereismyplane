@@ -1,6 +1,6 @@
 # AeroPulse (anciennement FlightWise) — Index de la documentation
 
-Documentation de planification, de conception et de suivi. Les décisions D-01 à D-22 ont été arbitrées ; D-23 (architecture du déploiement de test, ADR-0018) est **proposée**. Les éléments « En attente de vérification » et les informations encore à fournir sont listés dans [05-decisions/decisions-pending.md](05-decisions/decisions-pending.md). Le développement ne commence pas pour les tâches qui en dépendent. Présentation du dépôt et démarrage rapide : [README racine](../README.md).
+Documentation de planification, de conception et de suivi. Les décisions D-01 à D-24 ont été arbitrées, dont D-23 (architecture du déploiement de test, ADR-0018) et D-24 (données sous licence dans un bucket privé, ADR-0020), acceptées le 2026-11-25. Les éléments « En attente de vérification » et les informations encore à fournir sont listés dans [05-decisions/decisions-pending.md](05-decisions/decisions-pending.md). Le développement ne commence pas pour les tâches qui en dépendent. Présentation du dépôt et démarrage rapide : [README racine](../README.md).
 
 ## Lire dans cet ordre
 

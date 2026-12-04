@@ -1,4 +1,4 @@
-"""Opérations AWS d'AeroPulse (environnement de test ``dev``, ``us-east-1``).
+"""Opérations AWS d'AeroPulse (environnement de test ``dev``, ``eu-north-1``, ADR-0021).
 
 Utilise les identifiants AWS du poste (profil par défaut ou ``AWS_PROFILE``) ; aucun secret n'est
 lu ni écrit dans le dépôt. Les noms des ressources viennent des sorties CloudFormation.
@@ -50,6 +50,10 @@ from infra.constants import (  # noqa: E402
 )
 
 PIPELINE_NAME = "aeropulse-training"
+# Types autorisés au lancement (liste blanche) : CPU, plus un GPU tant que le quota
+# d'entraînement CPU est à 0 en eu-north-1 (2026-12-03). Tarifs : cost-estimate.md §11.
+PROCESSING_INSTANCES = ("ml.t3.medium", "ml.t3.large", "ml.m5.large")
+TRAINING_INSTANCES = ("ml.m5.large", "ml.g6.xlarge")
 
 
 def _boto(service: str) -> Any:
@@ -155,14 +159,26 @@ def cmd_publish_local_bundle(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_start_pipeline(_: argparse.Namespace) -> int:
+def pipeline_parameters(processing: str | None, training: str | None) -> list[dict[str, str]]:
+    """Paramètres de lancement (types d'instance) ; vide = valeurs par défaut du pipeline."""
+    params = []
+    if processing:
+        params.append({"Name": "ProcessingInstanceType", "Value": processing})
+    if training:
+        params.append({"Name": "TrainingInstanceType", "Value": training})
+    return params
+
+
+def cmd_start_pipeline(args: argparse.Namespace) -> int:
     sm = _boto("sagemaker")
+    params = pipeline_parameters(args.processing_instance, args.training_instance)
     res = sm.start_pipeline_execution(
         PipelineName=PIPELINE_NAME,
         PipelineExecutionDisplayName=f"manual-{datetime.now(UTC):%Y%m%d-%H%M%S}",
+        **({"PipelineParameters": params} if params else {}),
     )
     print(res["PipelineExecutionArn"])
-    print("Suivi : pipeline-status ; coût indicatif : quelques minutes de ml.m5.large par étape.")
+    print("Suivi : pipeline-status ; coût indicatif : quelques minutes d'instance par étape.")
     return 0
 
 
@@ -369,7 +385,10 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("--release-dir", type=Path, default=ROOT / "data" / "ml" / "release")
     s.add_argument("--serving-dir", type=Path, default=ROOT / "data" / "serving")
     s.set_defaults(func=cmd_publish_local_bundle)
-    sub.add_parser("start-pipeline").set_defaults(func=cmd_start_pipeline)
+    s = sub.add_parser("start-pipeline")
+    s.add_argument("--processing-instance", choices=PROCESSING_INSTANCES)
+    s.add_argument("--training-instance", choices=TRAINING_INSTANCES)
+    s.set_defaults(func=cmd_start_pipeline)
     s = sub.add_parser("pipeline-status")
     s.add_argument("--execution-arn")
     s.set_defaults(func=cmd_pipeline_status)

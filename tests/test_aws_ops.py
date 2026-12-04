@@ -65,3 +65,13 @@ def test_smoke_requests_are_valid_for_the_real_tables() -> None:
     built = FeatureBuilder(serving).build(manual)
     for column in ("carrier", "origin", "destination", "departure_hour"):
         assert str(built[column].iloc[0]) == str(features[column].iloc[0])
+
+
+def test_pipeline_instance_types_are_whitelisted() -> None:
+    assert ops.pipeline_parameters(None, None) == []
+    assert ops.pipeline_parameters("ml.t3.large", "ml.g6.xlarge") == [
+        {"Name": "ProcessingInstanceType", "Value": "ml.t3.large"},
+        {"Name": "TrainingInstanceType", "Value": "ml.g6.xlarge"},
+    ]
+    with pytest.raises(SystemExit):  # type hors liste blanche refusé
+        ops.parser().parse_args(["start-pipeline", "--training-instance", "ml.p5.48xlarge"])

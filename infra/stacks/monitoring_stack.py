@@ -1,9 +1,10 @@
-"""MonitoringStack : AWS Budgets, alarmes CloudWatch, garde-fou des endpoints (CMP-17, T0.6).
+"""MonitoringStack : alarmes CloudWatch et garde-fou des endpoints (CMP-17, T0.6).
 
-- Budget mensuel de 100 USD (D-12b), alertes **réelles** à 50 %, 80 %, 100 % et alerte de
-  **prévision** à 100 %, par e-mail. Rappel : un budget notifie, il ne coupe pas les dépenses.
-- Alarmes (sujet SNS, e-mail à confirmer) : erreurs des Lambdas, erreurs 5XX de l'API, latence
-  p95 de ``/v1/predict`` > 3 s (D-10, provisoire), volume de requêtes anormal.
+- Le budget mensuel (D-12b) est dans ``BudgetStack`` (``budget_stack.py``), en ``us-east-1`` :
+  CloudFormation ne propose pas ``AWS::Budgets::Budget`` en ``eu-north-1``.
+- Alarmes (sujet SNS, un abonnement e-mail par adresse, chacun à confirmer) : erreurs des
+  Lambdas, erreurs 5XX de l'API, latence p95 de ``/v1/predict`` > 3 s (D-10, provisoire),
+  volume de requêtes anormal.
 - Garde-fou quotidien : signale tout endpoint SageMaker actif (aucun n'est attendu).
 """
 
@@ -13,7 +14,6 @@ from typing import Any
 
 import aws_cdk as cdk
 from aws_cdk import aws_apigateway as apigw
-from aws_cdk import aws_budgets as budgets
 from aws_cdk import aws_cloudwatch as cw
 from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_events as events
@@ -25,11 +25,9 @@ from aws_cdk import aws_sns as sns
 from aws_cdk import aws_sns_subscriptions as subs
 from constructs import Construct
 
-from infra.constants import PROJECT
 from infra.settings import Settings
 from infra.stacks.ml_stack import src_code
 
-BUDGET_THRESHOLDS = (50, 80, 100)
 PREDICT_P95_MS = 3000  # D-10 (provisoire)
 REQUESTS_PER_HOUR_ALARM = 1000
 
@@ -50,41 +48,8 @@ class MonitoringStack(cdk.Stack):
         super().__init__(scope, construct_id, **kwargs)
 
         topic = sns.Topic(self, "Alerts", display_name="AeroPulse alertes", enforce_ssl=True)
-        topic.add_subscription(subs.EmailSubscription(settings.budget_email))
-
-        def notification(
-            kind: str, pct: int
-        ) -> budgets.CfnBudget.NotificationWithSubscribersProperty:
-            return budgets.CfnBudget.NotificationWithSubscribersProperty(
-                notification=budgets.CfnBudget.NotificationProperty(
-                    notification_type=kind,
-                    comparison_operator="GREATER_THAN",
-                    threshold=pct,
-                    threshold_type="PERCENTAGE",
-                ),
-                subscribers=[
-                    budgets.CfnBudget.SubscriberProperty(
-                        subscription_type="EMAIL", address=settings.budget_email
-                    )
-                ],
-            )
-
-        budgets.CfnBudget(
-            self,
-            "MonthlyBudget",
-            budget=budgets.CfnBudget.BudgetDataProperty(
-                budget_name=f"{PROJECT}-monthly",
-                budget_type="COST",
-                time_unit="MONTHLY",
-                budget_limit=budgets.CfnBudget.SpendProperty(
-                    amount=settings.budget_usd, unit="USD"
-                ),
-            ),
-            notifications_with_subscribers=[
-                *(notification("ACTUAL", p) for p in BUDGET_THRESHOLDS),
-                notification("FORECASTED", 100),
-            ],
-        )
+        for email in settings.budget_emails:
+            topic.add_subscription(subs.EmailSubscription(email))
 
         action = cw_actions.SnsAction(topic)
         five_min = cdk.Duration.minutes(5)

@@ -27,14 +27,16 @@ from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
 from constructs import Construct
 
-from infra.constants import BUNDLE_POINTER_KEY, PROCESSED_PREFIX
+from infra.constants import API_STAGE as STAGE
+from infra.constants import (
+    BUNDLE_POINTER_KEY,
+    BURST_LIMIT,
+    DAILY_QUOTA,
+    PROCESSED_PREFIX,
+    RATE_LIMIT,
+)
 from infra.settings import Settings
 from infra.stacks.ai_stack import AssistantApi, chat_method_options
-
-STAGE = "live"
-RATE_LIMIT = 5
-BURST_LIMIT = 10
-DAILY_QUOTA = 2000
 
 
 class BackendStack(cdk.Stack):

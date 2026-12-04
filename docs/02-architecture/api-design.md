@@ -21,7 +21,7 @@ Paramètres communs des routes `stats` : `from`, `to` (dates ISO, dans la plage 
 
 | Méthode | Chemin | Gestionnaire | Écart avec la conception ci-dessus |
 |---|---|---|---|
-| GET | `/v1/health` | `api/predict_handler.py` | Renvoie la version du modèle chargé (pas d'endpoint ML à interroger, ADR-0018 proposée) |
+| GET | `/v1/health` | `api/predict_handler.py` | Renvoie la version du modèle chargé (pas d'endpoint ML à interroger, ADR-0018) |
 | POST | `/v1/predict` | `api/predict_handler.py` | Conforme (saisie manuelle ou `flight_id` rejoué) ; réponse avec `mode`, `weather` et, en rejeu, `observed` |
 | GET | `/v1/meta` | `api/stats_handler.py` | Conforme |
 | GET | `/v1/stats/{dimension}` | `api/stats_handler.py` | Une route paramétrée (`carrier`, `airport`, `route`) au lieu de `summary`, `airports/{code}`, `airlines/{code}`, `routes/{o}-{d}` ; filtres `carrier`, `origin`, `destination`, `year`, `month`, `limit` (pas encore `from`/`to`) ; tout autre paramètre → 400 |

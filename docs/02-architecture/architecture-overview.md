@@ -1,8 +1,8 @@
 # Vue d'ensemble de l'architecture
 
-Projet **AeroPulse** (anciennement FlightWise). Statut : **[Confirmé]** pour les choix de la synthèse et les décisions arbitrées (D-01 à D-22, voir [decisions-pending.md](../05-decisions/decisions-pending.md)) ; **[Proposé]** pour les compléments non encore arbitrés, dont l'architecture du déploiement de test (D-23, [ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md)) ; **[À vérifier]** pour ce qui dépend d'une vérification technique (modèle Bedrock, coûts réels).
+Projet **AeroPulse** (anciennement FlightWise). Statut : **[Confirmé]** pour les choix de la synthèse et les décisions arbitrées (D-01 à D-24, voir [decisions-pending.md](../05-decisions/decisions-pending.md)), dont l'architecture du déploiement de test (D-23, [ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), acceptée le 2026-11-25) ; **[Proposé]** pour les compléments non encore arbitrés ; **[À vérifier]** pour ce qui dépend d'une vérification technique (modèle Bedrock, coûts réels).
 
-> **Implémenté, non déployé (2026-11-21)** : le déploiement de test suit ADR-0018, **proposée** — préparation des données en SageMaker Processing (Glue réduit au catalogue), inférence et SHAP **dans la Lambda** (aucun endpoint SageMaker), statistiques de l'API via DuckDB sur le Parquet copié depuis S3. Le reste de ce document décrit la conception d'origine, qui reste la cible si l'ADR est rejetée. Vue du code : [system-components.md](system-components.md) ; procédure : [infra/README.md](../../infra/README.md).
+> **Implémenté, non déployé (2026-11-21)** : le déploiement de test suit ADR-0018, **acceptée le 2026-11-25** — préparation des données en SageMaker Processing (Glue réduit au catalogue), inférence et SHAP **dans la Lambda** (aucun endpoint SageMaker), statistiques de l'API via DuckDB sur le Parquet copié depuis S3. Le reste de ce document décrit la conception d'origine ; là où elle diffère, ADR-0018 l'emporte pour l'environnement de test. Vue du code : [system-components.md](system-components.md) ; procédure : [infra/README.md](../../infra/README.md).
 
 Cadre : région AWS `us-east-1`, budget maximal 100 USD/mois ([ADR-0011](../05-decisions/adr/0011-region-budget-cost-guardrails.md)), dataset NYC Flight Delays and Weather 2023–2025 ([ADR-0010](../05-decisions/adr/0010-dataset-nyc-2023-2025.md)).
 
@@ -37,7 +37,7 @@ L'IA générative suit l'**approche hybride** [Confirmé, [ADR-0001](../05-decis
 | Décision | Choix retenu | Alternatives | Raison |
 |---|---|---|---|
 | Entrepôt analytique | S3 + Glue + Athena | Redshift ; RDS/PostgreSQL | Pas de serveur à gérer, coût à la requête, volume modeste. Réévaluer si volume ou fréquence augmentent ([ADR-0002](../05-decisions/adr/0002-s3-glue-athena-parquet.md)) |
-| Hébergement des modèles | Un endpoint SageMaker **temporaire** (D-07, ADR-0017) ; **déploiement de test : modèle dans la Lambda**, bundle S3 promu depuis le Model Registry (ADR-0018, proposée) | Un endpoint multi-modèles ; inférence serverless (à évaluer, T5.7) ; modèle embarqué dans Lambda | Séparation claire, MLOps cohérent ; endpoints supprimés hors démonstration pour tenir 100 USD/mois ([ADR-0007](../05-decisions/adr/0007-sagemaker-two-endpoints.md)) ; ADR-0018 supprime le coût continu de l'endpoint |
+| Hébergement des modèles | Un endpoint SageMaker **temporaire** (D-07, ADR-0017) ; **déploiement de test : modèle dans la Lambda**, bundle S3 promu depuis le Model Registry (ADR-0018, acceptée) | Un endpoint multi-modèles ; inférence serverless (à évaluer, T5.7) ; modèle embarqué dans Lambda | Séparation claire, MLOps cohérent ; endpoints supprimés hors démonstration pour tenir 100 USD/mois ([ADR-0007](../05-decisions/adr/0007-sagemaker-two-endpoints.md)) ; ADR-0018 supprime le coût continu de l'endpoint |
 | Intégration du LLM | Tool Calling + RAG | RAG seul ; SQL généré par le LLM | Fiabilité des chiffres, contrôle des accès ([ADR-0008](../05-decisions/adr/0008-llm-no-free-sql.md)) |
 | Orchestration de l'agent | Boucle d'outils dans Lambda (API Converse de Bedrock) [Proposé] | Bedrock Agents ; framework tiers | Contrôle total, tests locaux, peu de dépendances. Bedrock Agents reste une option si la boucle devient complexe |
 | Frontend | SPA React + Vite sur S3 + CloudFront (D-04) | Hébergement serveur (ECS/Amplify) | Moins cher, plus simple (voir [technology-stack.md](technology-stack.md)) |
@@ -60,7 +60,7 @@ L'IA générative suit l'**approche hybride** [Confirmé, [ADR-0001](../05-decis
 |---|---|---|
 | Limite d'intégration d'API Gateway (≈ 29 s par défaut, à vérifier) | La boucle d'outils du chat peut dépasser | Limiter à N itérations d'outils, réponses courtes, délais d'expiration par outil ([risk-register.md](../03-project-management/risk-register.md) R-12) |
 | Démarrage à froid Lambda et endpoints | Latence à la première requête | Mesurer ; accepter pour le MVP, documenter |
-| Calcul SHAP | Où l'exécuter ? | Tranché (D-06) : dans le script d'inférence SageMaker ; ADR-0018 (proposée) le calcule dans la Lambda, avec le modèle |
+| Calcul SHAP | Où l'exécuter ? | Tranché (D-06), puis modifié par ADR-0018 (acceptée le 2026-11-25) : dans la Lambda, avec le modèle servi |
 | Cohérence des variables entre entraînement et inférence | Biais d'entraînement/service | Une seule bibliothèque de variables partagée par l'entraînement et le backend |
 | Météo à T-2h | Horodatages peut-être inexploitables ; décalage entre entraînement et usage | [ADR-0009](../05-decisions/adr/0009-weather-at-t2h.md) (acceptée sous condition), [dataset-card.md](../dataset-card.md) |
 | Modèle Bedrock | Disponibilité, Tool Calling, coût en `us-east-1` | [ADR-0012](../05-decisions/adr/0012-bedrock-model-selection.md) (en attente de vérification) |

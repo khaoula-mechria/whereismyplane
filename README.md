@@ -19,9 +19,9 @@ Situation au 2026-11-21 ; l'état à jour est dans [docs/PROGRESS.md](docs/PROGR
 
 | Volet | État |
 |---|---|
-| Données (étapes 1–2) | Parquet NYC Flight Delays and Weather (1 056 897 vols) et météo NOAA téléchargés et profilés ; pipeline de préparation **terminé en local**. Licence de la table Mostly Right encore à confirmer ([dataset-card.md](docs/dataset-card.md)) |
+| Données (étapes 1–2) | Parquet NYC Flight Delays and Weather (1 056 897 vols) et météo NOAA téléchargés et profilés ; pipeline de préparation **terminé en local**. Licence de la table Mostly Right non établie : dépôt dans un bucket S3 privé autorisé, aucune publication des fichiers vol par vol (D-24, [ADR-0020](docs/05-decisions/adr/0020-licensed-data-private-storage.md)) |
 | Variables T-2h et modèle (étapes 3–4) | **Terminés en local** : tests de non-fuite, découpage chronologique, classifieur XGBoost `clf-f25ebbd328c5`, seuil 0,200 choisi sur la validation |
-| Pipeline SageMaker, CDK, API (étapes 5–7) | **Implémentés et testés en local** (`cdk synth` des 5 stacks sans erreur), **non déployés** : aucune ressource AWS créée. Architecture de test : [ADR-0018](docs/05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée** |
+| Pipeline SageMaker, CDK, API (étapes 5–7) | **Implémentés et testés en local** (`cdk synth` des 5 stacks sans erreur), **non déployés** : aucune ressource AWS créée. Architecture de test : [ADR-0018](docs/05-decisions/adr/0018-aws-test-deployment-architecture.md), **acceptée le 2026-11-25** |
 | Interface | Console de test statique ([frontend/](frontend/README.md)) ; application React (T7.5–T7.7) non livrée |
 | Assistant (étape 8) | Version de test implémentée, **désactivée** tant que le modèle Bedrock n'est pas choisi ([ADR-0012](docs/05-decisions/adr/0012-bedrock-model-selection.md)) |
 | RAG et monitoring (étape 9) | Budget et alarmes décrits dans l'IaC ; RAG à faire |
@@ -41,7 +41,7 @@ Parquet + NOAA ─▶ data/ (nettoyage, météo ≤ T-2h) ─▶ features/ (vari
                                   assistant/ (Bedrock) ─▶ tools/ (outils nommés, listes blanches)
 ```
 
-Sur AWS (déploiement de test, ADR-0018 proposée) : S3 + catalogue Glue + Athena (plafond 1 Go par requête) pour les données, pipeline SageMaker `Prepare → Train → Evaluate → Register` avec approbation manuelle, **inférence dans la Lambda** (aucun endpoint SageMaker), API Gateway avec clé et quota derrière CloudFront, budget et alarmes CloudWatch. Détail : [architecture-overview.md](docs/02-architecture/architecture-overview.md), [infra/README.md](infra/README.md).
+Sur AWS (déploiement de test, ADR-0018 acceptée le 2026-11-25) : S3 + catalogue Glue + Athena (plafond 1 Go par requête) pour les données, pipeline SageMaker `Prepare → Train → Evaluate → Register` avec approbation manuelle, **inférence dans la Lambda** (aucun endpoint SageMaker), API Gateway avec clé et quota derrière CloudFront, budget et alarmes CloudWatch. Détail : [architecture-overview.md](docs/02-architecture/architecture-overview.md), [infra/README.md](infra/README.md).
 
 ## Structure du dépôt
 
@@ -115,4 +115,4 @@ Tout est dans [docs/](docs/README.md) :
 | Savoir où en est le projet | [PROGRESS](docs/PROGRESS.md) |
 | Voir les décisions et blocages | [ADR](docs/05-decisions/adr/README.md), [decisions-pending](docs/05-decisions/decisions-pending.md) |
 
-Sources : vols NYC Flight Delays and Weather (Mostly Right, licence à confirmer) ; météo NOAA NCEI Global Hourly (données ouvertes, attribution demandée), décodée et filtrée par AeroPulse, sans aval de NOAA.
+Sources : vols NYC Flight Delays and Weather (Mostly Right, licence non établie : usage privé, pas de redistribution, ADR-0020) ; météo NOAA NCEI Global Hourly (données ouvertes, attribution demandée), décodée et filtrée par AeroPulse, sans aval de NOAA.

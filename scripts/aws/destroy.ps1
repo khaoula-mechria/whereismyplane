@@ -15,20 +15,21 @@
 .EXAMPLE
   .\scripts\aws\destroy.ps1 -BudgetEmail "moi@exemple.org"
 #>
-param([Parameter(Mandatory = $true)][string]$BudgetEmail)
+param([Parameter(Mandatory = $true)][string[]]$BudgetEmail)
 
 $ErrorActionPreference = "Stop"
 $Cdk = "aws-cdk@2.1147.0"
 $Ops = "scripts/aws/aeropulse_aws.py"
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot "..\.."))
-$env:AEROPULSE_BUDGET_EMAIL = $BudgetEmail
+$Emails = $BudgetEmail -join ","  # mêmes adresses qu'au déploiement (synthèse identique)
+$env:AEROPULSE_BUDGET_EMAIL = $Emails
 
 uv run python $Ops cleanup-registry --yes
 if ($LASTEXITCODE -ne 0) { throw "Échec du nettoyage du Model Registry" }
 
 # La synthèse a besoin du contexte de l'image (aucune construction n'a lieu à la destruction).
 uv run python scripts/build_lambda_context.py
-npx --yes $Cdk destroy --all -c "budget_email=$BudgetEmail"
+npx --yes $Cdk destroy --all -c "budget_email=$Emails"
 if ($LASTEXITCODE -ne 0) { throw "Échec de cdk destroy" }
 
 uv run python $Ops check-resources

@@ -84,7 +84,15 @@ Principe : **tout est testé en local d'abord** ; le passage à AWS ne se fait q
 |---|---|---|---|
 | 1. Unitaire et intégration en processus | pytest | validation, variables T-2h, service (modes saisie et rejeu), handler (événements API Gateway simulés), parité avec `ml_dataset`, assemblage du contexte d'image (intégrité du modèle) | **Fait** (81 tests ; parité vérifiée sur 3 000 vols réels) |
 | 2a. Image Lambda | Docker + émulateur d'invocation Lambda (inclus dans l'image de base AWS) | image construite, saisie et rejeu, erreurs 400/404/422, latence à chaud | **Fait** (2026-11-14) |
-| 2b. Émulation AWS | **LocalStack** (Docker) | S3, Lambda, API Gateway, IAM, CloudWatch Logs : déploiement de l'infrastructure et appels HTTP vers `/v1/predict` | **Bloqué** : l'image actuelle exige un **jeton d'authentification** (compte LocalStack) ; décision du propriétaire en attente |
+| 2b. Émulation AWS | **LocalStack** (Docker) | S3, Lambda, API Gateway, IAM, CloudWatch Logs : déploiement de l'infrastructure et appels HTTP vers `/v1/predict` | **Fait le 2026-11-25** (demande du propriétaire) avec **LocalStack 3.8.1**, édition gratuite sans jeton ; l'image récente exige un compte, non utilisé. Script : [scripts/localstack/deploy_localstack.py](../../scripts/localstack/deploy_localstack.py).<br>Déployé : S3 (données préparées, bundle du modèle et pointeur), Lambdas `predict` et `stats` (même code, zip en **Python 3.12** au lieu de l'image 3.13), API REST avec clé et plan d'usage.<br>Test de fumée : **7 appels sur 7 conformes** (200, 400 sans corps valide, 403 sans clé), même probabilité qu'en local (0,0472) et même modèle `clf-f25ebbd328c5`.<br>Non émulés par cette édition : Lambda en image, SageMaker, Glue, Athena, CloudFront, Budgets |
 | 3. AWS réel | CDK + compte AWS | SageMaker, Bedrock, Athena/Glue réels, Budgets | G0 levé pour l'environnement de test le 2026-11-21 (demande explicite du propriétaire) ; **pas encore exécuté**, voir [PROGRESS.md](../PROGRESS.md) |
 
 Limites connues de l'émulation (à ne pas supposer résolues) : **SageMaker** (endpoints, pipelines, Model Registry) et **Bedrock** ne sont pas couverts, ou seulement dans les éditions payantes de LocalStack : à vérifier avant de s'y fier. La route de prédiction est donc testée derrière le contrat `ModelBackend` (modèle en processus aujourd'hui) ; l'implémentation SageMaker de ce contrat est testée avec un client `boto3` simulé (Stubber) en local, et **réellement seulement sur AWS**. Les résultats LocalStack ne prouvent ni les coûts, ni les quotas, ni la latence AWS.
+
+Mesures LocalStack du 2026-11-25 (Windows, Docker Desktop), à ne pas transposer à AWS :
+- premier appel de chaque Lambda : 45 à 57 s, dont environ 0,4 s (`predict` : bundle téléchargé et vérifié) et 0,5 s (`stats` : Parquet copié depuis S3) dans le handler ;
+- le reste est le démarrage de l'environnement par LocalStack : conteneur, copie des 555 Mo de code, imports ;
+- appels suivants : 9 à 99 ms ;
+- un second déploiement sur le même conteneur passe aussi : Lambdas mises à jour, API recréée.
+
+L'archive du bundle n'est pas reproductible octet pour octet : son empreinte SHA-256 change à chaque publication, pour le même modèle. Le contrôle reste valable, car il compare l'archive au pointeur publié avec elle.

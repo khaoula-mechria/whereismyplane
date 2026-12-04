@@ -1,6 +1,6 @@
 # pipelines/sagemaker
 
-Définition du pipeline SageMaker `aeropulse-training` ([pipeline.py](pipeline.py)) : JSON construit sans SDK SageMaker, déployé par `infra/stacks/ml_stack.py` ([ADR-0018](../../docs/05-decisions/adr/0018-aws-test-deployment-architecture.md), proposée).
+Définition du pipeline SageMaker `aeropulse-training` ([pipeline.py](pipeline.py)) : JSON construit sans SDK SageMaker, déployé par `infra/stacks/ml_stack.py` ([ADR-0018](../../docs/05-decisions/adr/0018-aws-test-deployment-architecture.md), acceptée le 2026-11-25).
 
 | Étape | Type | Code exécuté (image d'exécution) |
 |---|---|---|

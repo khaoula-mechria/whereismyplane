@@ -8,12 +8,12 @@ Détail et conditions dans [decisions-pending.md](../05-decisions/decisions-pend
 
 | Tâches | Bloquées par |
 |---|---|
-| T5.2, T5.6, T5.7 (script d'inférence, endpoint SageMaker) | D-23 ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**) : remplacées par l'inférence dans la Lambda si l'ADR est acceptée |
+| T6.3 → T6.6 et exécutions sur AWS | Compte AWS fourni le 2026-11-25 mais **activation non terminée** ([decisions-pending.md](../05-decisions/decisions-pending.md) §2) |
 | T8.5 à T8.8, au-delà de la version de test | Modèle Bedrock non vérifié (T8.1, ADR-0012) |
 | T9.3 | Magasin vectoriel non décidé (T9.2) |
 | Calendrier détaillé | Date limite et temps disponible non fournis (U-03, U-08) |
 
-Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et T3.7 (D-01 vérifiée le 2026-11-13) ; T3.6 (D-17 approuvée le 2026-11-14) ; déploiements payants de l'environnement de test (G0 levé le 2026-11-21, sur demande explicite du propriétaire).
+Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et T3.7 (D-01 vérifiée le 2026-11-13) ; T3.6 (D-17 approuvée le 2026-11-14) ; déploiements payants de l'environnement de test (G0 levé le 2026-11-21, sur demande explicite du propriétaire ; hypothèses de coûts validées le 2026-11-25) ; T5.2, T5.6, T5.7 (D-23 / [ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md) acceptée le 2026-11-25 : inférence et SHAP dans la Lambda, promotion d'un bundle au lieu d'un endpoint) ; dépôt des données dans le bucket privé (D-24 / [ADR-0020](../05-decisions/adr/0020-licensed-data-private-storage.md), 2026-11-25).
 
 ## WP0 — Fondations (M0, ≈ 4 j)
 
@@ -24,7 +24,7 @@ Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et
 | T0.3 | Lint, formatage, typage, pre-commit | T0.2 | P1 | Configuration | Commandes passent sur un dépôt vide |
 | T0.4 | CI minimale (lint + tests + scan de secrets) | T0.3 | P1 | Workflow CI | CI verte sur `main` (AC-19 partiel) |
 | T0.5 | Constantes centrales : seuil 15 min, horizon 2 h, colonnes interdites, dates de découpage | T0.1 | P0 | `config.py` | Utilisé par tous les modules |
-| T0.6 | AWS Budgets : budget mensuel de 100 USD, alertes à 50 %, 80 % et 100 % (`us-east-1`) ; vérifier avant création que cette configuration n'entraîne pas de frais | Accès à un compte AWS (non confirmé) | P0 | Budget actif | AC-18 (partie budget) |
+| T0.6 | AWS Budgets : budget mensuel de 100 USD, alertes à 50 %, 80 % et 100 % (`us-east-1`) ; vérifier avant création que cette configuration n'entraîne pas de frais | Compte AWS activé (fourni le 2026-11-25, activation en cours) ; budget créé par `MonitoringStack` | P0 | Budget actif | AC-18 (partie budget) |
 | T0.7 | Enregistrer les décisions D-01…D-17 et relire la documentation | — | P0 | [decisions-pending.md](../05-decisions/decisions-pending.md) à jour (fait) ; reste : lever les attentes listées | Plus aucune décision « en attente d'information » bloquante |
 | T0.8 | Remplir [cost-estimate.md](../04-quality/cost-estimate.md) (tarifs officiels `us-east-1`, scénarios nominal et pessimiste), comparer à 100 USD/mois, faire approuver (**G0**) | T0.1 | P0 | Estimation approuvée | AC-25 |
 
@@ -84,12 +84,12 @@ Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et
 | ID | Tâche | Dép. | Prio | Livrable | Critère |
 |---|---|---|---|---|---|
 | T5.1 | Scripts d'entraînement paramétrables, testés en local ; **aucun job payant avant G0** (T0.8) | T4.9, T0.8 | P0 | Scripts | Même résultat qu'en local |
-| T5.2 | Script d'inférence personnalisé (prédiction + SHAP dans l'inférence, D-06 tranchée) ; si ADR-0018 est acceptée : prédiction + SHAP dans la Lambda (`models/predict.py`) | T4.7 | P0 | Script | Parité avec le local |
+| T5.2 | Prédiction + SHAP dans la Lambda (`models/predict.py`), D-06 modifiée par ADR-0018 (acceptée le 2026-11-25) ; à l'origine : script d'inférence SageMaker | T4.7 | P0 | Script | Parité avec le local |
 | T5.3 | Pipeline : préparation → entraînement → évaluation → condition → enregistrement | T5.1, T0.6 | P0 | Définition de pipeline | FR-12 |
 | T5.4 | Seuils de qualité dans la condition (D-22) | T4.8, T5.3 | P0 | Condition | AC-09 |
 | T5.5 | Model Registry avec approbation manuelle | T5.3 | P0 | Groupe de modèles | AC-09 |
-| T5.6 | Déployer l'endpoint de classification et tester l'invocation ; si ADR-0018 est acceptée : promotion du bundle approuvé (`mlops/promote.py`), aucun endpoint | T5.5 | P0 | Endpoint | FR-13 |
-| T5.7 | Procédure d'arrêt/suppression des endpoints ; évaluer l'inférence serverless (D-07) en mesurant coût et limites réels, sans les supposer | T5.6 | P1 | Procédure + note | AC-18 |
+| T5.6 | Promotion du bundle approuvé (`mlops/promote.py`), aucun endpoint (ADR-0018, acceptée le 2026-11-25) ; à l'origine : endpoint de classification | T5.5 | P0 | Bundle promu | FR-13 |
+| T5.7 | Garde-fou quotidien des endpoints (aucun attendu) et contrôle des ressources (`check-resources`) ; l'évaluation de l'inférence serverless (D-07) n'est plus nécessaire pour l'environnement de test | T5.6 | P1 | Garde-fou + procédure | AC-18 |
 
 ## WP6 — Infrastructure CDK (étape 6, ≈ 6 j)
 
@@ -97,7 +97,7 @@ Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et
 |---|---|---|---|---|---|
 | T6.1 | Squelette CDK en Python (D-03), région `us-east-1`, nommage, étiquettes de coût | T0.2 | P0 | Application CDK | Synthèse réussie (sans déploiement avant G0) |
 | T6.2 | `DataStack` : S3, Glue, workgroup Athena | T6.1, T2.5 | P0 | Stack | AC-12 partiel |
-| T6.3 | Charger les données, exécuter l'ETL (job Glue, ou étape `Prepare` si ADR-0018 est acceptée), vérifier la parité DuckDB/Athena | T6.2 | P0 | Rapport de parité | FR-03 ; mêmes résultats d'agrégats |
+| T6.3 | Charger les données (bucket privé, D-24), exécuter la préparation (étape `Prepare`, ADR-0018), vérifier la parité DuckDB/Athena | T6.2 | P0 | Rapport de parité | FR-03 ; mêmes résultats d'agrégats |
 | T6.4 | `MLStack` | T5.6, T6.1 | P0 | Stack | Déploiement reproductible |
 | T6.5 | `BackendStack` (API, Lambdas, rôles) squelette | T6.1 | P0 | Stack | Rôles minimaux |
 | T6.6 | `MonitoringStack` de base : logs, alarmes | T6.5 | P1 | Stack | FR-24 |
@@ -110,7 +110,7 @@ Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et
 |---|---|---|---|---|---|
 | T7.1 | Spécification OpenAPI selon D-02, D-05, D-09, D-13 (tranchées) ; confirmer la langue de l'interface (français, U-09) | T0.7 | P0 | Spécification | [api-design.md](../02-architecture/api-design.md) à jour |
 | T7.2 | `/meta` et `/stats/*` via les outils d'analyse | T2.7, T6.5 | P0 | Lambdas | AC-13 |
-| T7.3 | `/predict` : deux modes (saisie manuelle, rejeu d'un vol de test), validation, variables, appel du modèle de classification (endpoint, ou en processus si ADR-0018 est acceptée) ; mode dépendant de la météo bloqué si AC-24 non satisfait | T5.6, T4.9, T1.5 | P0 | Lambda | AC-10 |
+| T7.3 | `/predict` : deux modes (saisie manuelle, rejeu d'un vol de test), validation, variables, appel du modèle de classification (en processus dans la Lambda, ADR-0018) ; mode dépendant de la météo bloqué si AC-24 non satisfait | T5.6, T4.9, T1.5 | P0 | Lambda | AC-10 |
 | T7.4 | Clé d'API, limitation de débit (protection du budget), CORS, erreurs communes, identifiant de corrélation | T7.2 | P1 | Configuration | AC-19, AC-20 |
 | T7.5 | Squelette du frontend et `FrontendStack` | T7.1, T6.1 | P1 | Site déployé | Page servie via CloudFront |
 | T7.6 | Dashboard de statistiques | T7.2, T7.5 | P1 | Pages | FR-17 |

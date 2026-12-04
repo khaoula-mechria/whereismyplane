@@ -14,7 +14,11 @@ from __future__ import annotations
 from typing import Any
 
 PIPELINE_NAME = "aeropulse-training"
-DEFAULT_INSTANCE_TYPE = "ml.m5.large"
+# Quotas du compte en eu-north-1 (vérifiés le 2026-12-03) : ml.t3.large a un quota de Processing ;
+# aucun type CPU n'a de quota d'entraînement (ml.m5.large demandé). Surchargeable au lancement
+# (``aeropulse_aws.py start-pipeline --training-instance ...``).
+DEFAULT_PROCESSING_INSTANCE_TYPE = "ml.t3.large"
+DEFAULT_TRAINING_INSTANCE_TYPE = "ml.m5.large"
 DEFAULT_EXPECTED_ROWS = "1056897"  # profil vérifié du fichier brut (dataset-card.md)
 MAX_RUNTIME_SECONDS = 3600
 VOLUME_GB = 30
@@ -247,12 +251,12 @@ def build_definition(
             {
                 "Name": "ProcessingInstanceType",
                 "Type": "String",
-                "DefaultValue": DEFAULT_INSTANCE_TYPE,
+                "DefaultValue": DEFAULT_PROCESSING_INSTANCE_TYPE,
             },
             {
                 "Name": "TrainingInstanceType",
                 "Type": "String",
-                "DefaultValue": DEFAULT_INSTANCE_TYPE,
+                "DefaultValue": DEFAULT_TRAINING_INSTANCE_TYPE,
             },
             {"Name": "ExpectedRows", "Type": "String", "DefaultValue": DEFAULT_EXPECTED_ROWS},
         ],

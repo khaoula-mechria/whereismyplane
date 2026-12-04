@@ -1,6 +1,6 @@
 # Diagrammes de séquence
 
-Les exemples de questions (aéroports, dates) sont illustratifs, sous réserve du contenu réel du dataset. Les séquences 1, 2 et 4 décrivent le code implémenté pour le déploiement de test ([ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée** ; rien n'est déployé à ce jour).
+Les exemples de questions (aéroports, dates) sont illustratifs, sous réserve du contenu réel du dataset. Les séquences 1, 2 et 4 décrivent le code implémenté pour le déploiement de test ([ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md), **acceptée** ; rien n'est déployé à ce jour).
 
 ## 1. Prédiction (`POST /v1/predict`)
 

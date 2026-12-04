@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -143,3 +144,33 @@ def test_deterministic_names_make_reruns_overwrite(tmp_path: Path) -> None:
     (part / "b1c2-0.parquet").write_bytes(b"1")
     assert prepare_job.deterministic_names(tmp_path / "flights") == 1
     assert [p.name for p in part.iterdir()] == ["part-0.parquet"]
+
+
+def test_prepare_job_empties_output_mounts_without_removing_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SageMaker : les dossiers de sortie sont des points de montage, à vider sans les supprimer."""
+    out = tmp_path / "out"
+    mounts = [out / name for name in ("processed", "ml", "serving", "analytics")]
+    for m in mounts:
+        (m / "old" / "nested").mkdir(parents=True)
+        (m / "stale.parquet").write_bytes(b"x")
+    real_rmtree = shutil.rmtree
+
+    def guarded_rmtree(path: Any, *args: Any, **kwargs: Any) -> None:
+        if Path(path) in mounts:
+            raise OSError(16, "Device or resource busy", str(path))
+        real_rmtree(path, *args, **kwargs)
+
+    class Stop(Exception):
+        pass
+
+    def fake_run(*args: Any, **kwargs: Any) -> dict[str, object]:
+        raise Stop
+
+    monkeypatch.setattr(shutil, "rmtree", guarded_rmtree)
+    monkeypatch.setattr(data_pipeline, "run", fake_run)
+    with pytest.raises(Stop):
+        prepare_job.run(tmp_path / "raw", out, expected_rows=None)
+    for m in mounts:
+        assert m.is_dir() and not any(m.iterdir())

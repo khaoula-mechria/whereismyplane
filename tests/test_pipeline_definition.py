@@ -12,7 +12,7 @@ from pipelines.sagemaker.pipeline import build_definition
 DEF = build_definition(
     bucket="bucket-x",
     role_arn="arn:aws:iam::123456789012:role/sm",
-    image_uri="123456789012.dkr.ecr.us-east-1.amazonaws.com/repo:tag",
+    image_uri="123456789012.dkr.ecr.eu-north-1.amazonaws.com/repo:tag",
     model_package_group="aeropulse-delay-classifier",
 )
 

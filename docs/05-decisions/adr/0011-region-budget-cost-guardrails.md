@@ -1,6 +1,6 @@
 # ADR-0011 — Région us-east-1, budget de 100 USD/mois et garde-fous de coût
 
-- **Statut** : Acceptée — **estimation de coûts à produire avant tout déploiement payant (point G0)**
+- **Statut** : Acceptée — **estimation de coûts à produire avant tout déploiement payant (point G0)** ; **point 1 (région) remplacé le 2026-12-03 par [ADR-0021](0021-region-eu-north-1.md)** : `eu-north-1`
 - **Date** : 2026-11-05
 
 ## Contexte

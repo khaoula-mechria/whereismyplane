@@ -13,13 +13,13 @@ Nom du projet : **AeroPulse** (anciennement FlightWise). Dataset : **NYC Flight 
 | D-03 | CDK en Python | Tranchée | [0006](adr/0006-cdk-infrastructure-as-code.md) | T6.1 | NFR-02 / AC-12 |
 | D-04 | React + Vite, bibliothèque de graphiques légère (choix précis à T7.5) | Tranchée | [0014](adr/0014-development-tooling.md) | T7.5–T7.7 | FR-16, FR-17 / AC-21 |
 | D-05 | Pas de compte utilisateur en MVP ; clé d'API et limitation de débit | Tranchée | [0013](adr/0013-mvp-api-usage-scope.md) | T7.1, T7.4 | IR-02 / AC-19 |
-| D-06 | SHAP calculé dans le script d'inférence SageMaker | Tranchée | [0007](adr/0007-sagemaker-two-endpoints.md) | T5.2 | FR-11 / AC-08 |
-| D-07 | Endpoints temps réel temporaires (démonstrations, tests) ; évaluer l'inférence serverless | Tranchée (évaluation serverless à faire) | [0007](adr/0007-sagemaker-two-endpoints.md), [0011](adr/0011-region-budget-cost-guardrails.md) | T5.6, T5.7 | NFR-04 / AC-18 |
+| D-06 | SHAP calculé dans le script d'inférence SageMaker → **modifiée par D-23 (2026-11-25)** : SHAP exact calculé dans la Lambda, avec le modèle servi | Tranchée, modifiée | [0007](adr/0007-sagemaker-two-endpoints.md), [0018](adr/0018-aws-test-deployment-architecture.md) | T5.2 | FR-11 / AC-08 |
+| D-07 | Endpoints temps réel temporaires (démonstrations, tests) ; évaluer l'inférence serverless → **remplacée par D-23 (2026-11-25)** pour l'environnement de test : aucun endpoint, évaluation serverless non nécessaire | Tranchée, remplacée | [0007](adr/0007-sagemaker-two-endpoints.md), [0011](adr/0011-region-budget-cost-guardrails.md), [0018](adr/0018-aws-test-deployment-architecture.md) | T5.6, T5.7 | NFR-04 / AC-18 |
 | D-08 | Seuil choisi sur la validation, F1 privilégié, rappel examiné | Tranchée | [0015](adr/0015-classification-threshold-selection.md) | T4.5 | FR-10 / AC-07 |
 | D-09 | Pas d'historique des prédictions en MVP | Tranchée | [0013](adr/0013-mvp-api-usage-scope.md) | T7.1 | — |
 | D-10 | Objectifs provisoires : p95 `/predict` < 3 s, p95 `/stats` < 10 s ; à confirmer après les premières mesures | Tranchée (provisoire) | — | T7.8 | NFR-05 / AC-11 |
 | D-11 | uv pour les dépendances Python | Tranchée | [0014](adr/0014-development-tooling.md) | T0.2 | NFR-09 |
-| D-12a | Région AWS : `us-east-1` | Tranchée | [0011](adr/0011-region-budget-cost-guardrails.md) | T6.1 | — |
+| D-12a | Région AWS : ~~`us-east-1`~~ → **`eu-north-1` (Stockholm)**, compte 176713589799 (décision du propriétaire, 2026-12-03) | Tranchée, **modifiée** ; coûts recalculés pour cette région (≈ 2,46 USD/mois hors Bedrock, [cost-estimate.md](../04-quality/cost-estimate.md) §11) | [0011](adr/0011-region-budget-cost-guardrails.md), [0021](adr/0021-region-eu-north-1.md) | T6.1 | — |
 | D-12b | Budget : 100 USD/mois max ; AWS Budgets à 50 %, 80 %, 100 % | Tranchée | [0011](adr/0011-region-budget-cost-guardrails.md) | T0.6, T0.8 | NFR-04 / AC-18 |
 | D-12c | Modèle Amazon Bedrock | **En attente de vérification** (disponibilité en `us-east-1`, Tool Calling, coût, français, fonctionnalités RAG) | [0012](adr/0012-bedrock-model-selection.md) | T8.1 | FR-19 / AC-14–AC-16 |
 | D-13 | Rapports en Markdown ou JSON ; PDF hors périmètre initial | Tranchée | [0013](adr/0013-mvp-api-usage-scope.md) | T8.3 | FR-22 / AC-17 |
@@ -33,7 +33,8 @@ Nom du projet : **AeroPulse** (anciennement FlightWise). Dataset : **NYC Flight 
 | D-20 | **Âge maximal de la météo à T-2h** : 3 h ; au-delà, observation considérée absente (NaN + indicateur `weather_missing`), jamais remplacée (398 vols > 3 h mesurés, 0,04 %) | **Tranchée (approuvée le 2026-11-14)** | [0009](adr/0009-weather-at-t2h.md) | T3.4 | FR-07 / AC-24 |
 | D-21 | **Régression reportée (pas abandonnée)** : pour l'instant le produit ne prédit que la probabilité de retard > 15 min (classification) ; un seul endpoint SageMaker ; AC-06 suspendu ; aucune durée de retard estimée ; réouverture possible (conditions dans l'ADR) | **Tranchée (décision du propriétaire, 2026-11-14)** | [0017](adr/0017-regression-postponed.md) | T4.3 (retirée), T5.2–T5.6, T7.3 | FR-08, FR-09, FR-13, FR-14 |
 | D-22 | **Cibles de qualité du modèle de classification** (contrôle d'enregistrement AC-09) : gain de PR-AUC ≥ +0,05 sur la baseline, ROC-AUC ≥ 0,65, calibration ≤ 0,03, tests de non-fuite verts ; verdict **G3** (go pour la classification) | **Tranchée (approuvée le 2026-11-14)** ; seuils dans `config.py`, contrôle `models/quality.py` | [model-report.md §10](../04-quality/model-report.md) | T4.8, T5.4 | FR-12 / AC-05, AC-09 |
-| D-23 | **Architecture du déploiement AWS de test** : inférence dans la Lambda (aucun endpoint SageMaker), bundle S3 versionné et vérifié, pipeline SageMaker Prepare → Train → Evaluate (D-22 sur la validation) → Register (approbation manuelle) → promotion automatique ; préparation en SageMaker Processing au lieu d'un job Glue ; `/v1/stats` via DuckDB sur le Parquet copié depuis S3 | **Proposée (2026-11-21)**, à confirmer par le propriétaire ; implémentée et testée en local, non déployée | [0018](adr/0018-aws-test-deployment-architecture.md) | T5.1–T5.5, T5.7, T6.1–T6.6, T7.2–T7.4 | FR-12, FR-13, FR-14, FR-15 / AC-09, AC-12, AC-19 |
+| D-23 | **Architecture du déploiement AWS de test** : inférence dans la Lambda (aucun endpoint SageMaker), bundle S3 versionné et vérifié, pipeline SageMaker Prepare → Train → Evaluate (D-22 sur la validation) → Register (approbation manuelle) → promotion automatique ; préparation en SageMaker Processing au lieu d'un job Glue ; `/v1/stats` via DuckDB sur le Parquet copié depuis S3 | **Tranchée (approuvée le 2026-11-25)**, avec les hypothèses de coûts ; implémentée et testée en local, non déployée | [0018](adr/0018-aws-test-deployment-architecture.md) | T5.1–T5.5, T5.7, T6.1–T6.6, T7.2–T7.4 | FR-12, FR-13, FR-14, FR-15 / AC-09, AC-12, AC-19 |
+| D-24 | **Données sous licence non établie (Mostly Right)** : dépôt autorisé dans le bucket S3 **privé** du compte (usage, pas redistribution), risque résiduel accepté ; fichiers vol par vol jamais dans un emplacement public (`dist/`, `public/`, bucket du site, Git), servis derrière la clé d'API une fois le site déployé (option a) | **Tranchée (approuvée le 2026-11-25)** | [0020](adr/0020-licensed-data-private-storage.md) | T6.2, T6.3, T7.5 | FR-26, NFR-03 / AC-23 |
 
 Note : l'arbitrage a d'abord indiqué de ne pas figer région, modèle et budget (D-12), puis fourni la région et le budget. Le modèle Bedrock reste explicitement non choisi.
 
@@ -50,7 +51,8 @@ Note : l'arbitrage a d'abord indiqué de ne pas figer région, modèle et budget
 | Approbation de D-18 (stratégie d'acquisition) et de D-19 (annulés/déroutés) | **Reçue le 2026-11-06** | — |
 | Date limite du projet (U-03) | Non fournie | Calendrier réel ; priorisation si retard |
 | Temps disponible, taille de l'équipe (U-08) | Non fournis | Estimations (A-01 conservée comme hypothèse) |
-| Accès à un compte AWS | Non confirmé | T0.6, T8.1 et phases AWS |
+| Accès à un compte AWS | **Compte fourni le 2026-11-25** (connexion `aws login`, utilisateur root) ; **activation non terminée** : S3 répond `NotSignedUp`, Lambda, SageMaker, CloudFormation et Cost Explorer `SubscriptionRequired`. À faire par le propriétaire : terminer l'inscription (moyen de paiement demandé pour vérifier l'identité, téléphone, plan de support Basic), puis utiliser un administrateur IAM avec MFA plutôt que root (IAM Identity Center n'est pas proposé sur le Free plan de la nouvelle inscription). **À vérifier après activation** : un compte de la nouvelle inscription AWS (octobre 2026) est limité à une région attribuée selon l'adresse (us-east-2, eu-north-1 ou ap-southeast-2), ce qui contredirait D-12a (`us-east-1`) ; l'API du compte liste pour l'instant toutes les régions standard, `us-east-1` compris | T0.6, T8.1 et phases AWS |
+| Licence de la table Mostly Right | `license` = null ; dépôt dans le bucket privé autorisé, risque accepté le 2026-11-25 (D-24) ; confirmation de l'éditeur toujours souhaitable | Mise en ligne publique du site |
 | Langue de l'interface | Français proposé (U-09) ; anglais ultérieur | Confirmation formelle en T7.1 |
 
 ### En attente de vérification technique
@@ -61,8 +63,7 @@ Note : l'arbitrage a d'abord indiqué de ne pas figer région, modèle et budget
 | Horodatages météo et reconstruction à T-2h | Test de [dataset-card.md](../dataset-card.md) section 4 (T1.5) | T3.4, T3.7 (partie météo), météo du mode de prédiction D-02 |
 | Dates exactes du découpage | Couverture mensuelle (T1.2) puis T3.6 | T3.6, WP4 |
 | Modèle Bedrock | ADR-0012, T8.1 | T8.5 à T8.8 |
-| Estimation des coûts ≤ 100 USD/mois (point G0) | **Levé pour l'environnement de test le 2026-11-21**, sur demande explicite du propriétaire (« déployer sur AWS (test) ») ; hypothèses d'usage (§4 de [cost-estimate.md](../04-quality/cost-estimate.md)) toujours à valider ; recalcul avec les coûts réels après le premier mois | Environnement `prod` (non prévu) |
-| Inférence serverless SageMaker | T5.7 | Choix définitif d'hébergement |
+| Estimation des coûts ≤ 100 USD/mois (point G0) | **Levé pour l'environnement de test le 2026-11-21**, sur demande explicite du propriétaire (« déployer sur AWS (test) ») ; hypothèses d'usage (§4 et §10 de [cost-estimate.md](../04-quality/cost-estimate.md)) **validées le 2026-11-25** ; ECR et CloudFront non relevés ; recalcul avec les coûts réels après le premier mois | Environnement `prod` (non prévu) |
 | Magasin vectoriel du RAG | T9.2 | T9.3 |
 
 ## 3. Tâches qui ne doivent pas démarrer
@@ -72,7 +73,6 @@ Note : l'arbitrage a d'abord indiqué de ne pas figer région, modèle et budget
 | Téléchargement complet BTS/NOAA (T1.1), puis WP2 | Licences BTS/NOAA lues et jugées compatibles (D-18 est approuvée) |
 | T3.4, T3.7 (météo) | Faisabilité T-2h confirmée (D-01) |
 | T3.6 | Couverture mensuelle vérifiée |
-| T5.6 (endpoint SageMaker) | Remplacée par l'inférence dans la Lambda si ADR-0018 est acceptée |
 | T8.x, T9.x (Bedrock, RAG) | Modèle Bedrock vérifié (ADR-0012) |
 | T8.5 → T8.8 | Modèle Bedrock vérifié et choisi (ADR-0012) |
 | T9.3 | Magasin vectoriel décidé (T9.2) |

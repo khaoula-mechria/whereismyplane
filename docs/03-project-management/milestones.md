@@ -24,7 +24,7 @@ Estimations indicatives sans marge ; date limite et temps disponible non fournis
 | M1 | Source/licence documentées, `data-dictionary.md` complété, faisabilité T-2h établie, zones raw/processed/analytics, agrégats, requêtes paramétrées | AC-01, AC-02, AC-13, AC-23, AC-24 ; G1 franchi |
 | M2 | `ml_dataset` avec découpage chronologique aux dates réelles | AC-03, AC-04 ; G2 franchi |
 | M3 | Modèles, métriques, SHAP, rapport de modélisation, cibles de qualité fixées (D-22) | AC-05, AC-07 (AC-06 suspendu, ADR-0017) ; G3 franchi |
-| M4 | Pipeline SageMaker, modèles dans le registry, un endpoint testé puis supprimé (ou, si ADR-0018 est acceptée, un bundle promu et servi par la Lambda) | AC-09, partie de AC-10 |
+| M4 | Pipeline SageMaker, modèles dans le registry, un bundle promu et servi par la Lambda (ADR-0018, acceptée le 2026-11-25 ; à l'origine : un endpoint testé puis supprimé) | AC-09, partie de AC-10 |
 | M5 | Stacks CDK, parité Athena/DuckDB vérifiée, revue IAM | AC-12, AC-19 ; G4 franchi |
 | M6 | API `/predict`, `/stats/*`, `/meta`, dashboard, formulaire, avertissements | AC-08, AC-10, AC-11, AC-20, AC-21 |
 | M7 | Assistant avec 7 outils, jeu d'évaluation, chat dans l'interface | AC-14 à AC-17 ; G5 franchi |

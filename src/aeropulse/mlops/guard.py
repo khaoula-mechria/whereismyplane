@@ -21,6 +21,11 @@ def active_endpoints(sm: Any) -> list[dict[str, str]]:
     return found
 
 
+def _region(sm: Any) -> str:
+    """Région du client SageMaker (celle du déploiement), ou « région inconnue »."""
+    return str(getattr(getattr(sm, "meta", None), "region_name", None) or "région inconnue")
+
+
 def check(sm: Any, sns: Any, topic_arn: str) -> dict[str, Any]:
     endpoints = active_endpoints(sm)
     if endpoints:
@@ -29,7 +34,7 @@ def check(sm: Any, sns: Any, topic_arn: str) -> dict[str, Any]:
             TopicArn=topic_arn,
             Subject="AeroPulse : endpoint SageMaker actif",
             Message=(
-                f"{len(endpoints)} endpoint(s) SageMaker présent(s) en us-east-1 : {names}. "
+                f"{len(endpoints)} endpoint(s) SageMaker présent(s) en {_region(sm)} : {names}. "
                 "Un endpoint est facturé en continu ; le supprimer s'il n'est pas utilisé."
             ),
         )

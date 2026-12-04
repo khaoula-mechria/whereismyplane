@@ -2,7 +2,7 @@
 
 ## Flux d'ensemble (batch)
 
-Flux implémenté : en local (Parquet + DuckDB) et, pour le déploiement de test, dans le pipeline SageMaker ([ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée** ; rien n'est déployé à ce jour).
+Flux implémenté : en local (Parquet + DuckDB) et, pour le déploiement de test, dans le pipeline SageMaker ([ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md), **acceptée** ; rien n'est déployé à ce jour).
 
 ```mermaid
 flowchart TD

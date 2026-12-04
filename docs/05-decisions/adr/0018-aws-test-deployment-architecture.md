@@ -1,7 +1,7 @@
 # ADR-0018 — Architecture du déploiement AWS de test : inférence dans la Lambda, bundle S3 promu depuis le Model Registry
 
-- **Statut** : **Proposée le 2026-11-21**, à confirmer par le propriétaire. Implémentée (code, IaC, tests) mais **non déployée** à cette date : les identifiants AWS du poste sont refusés par AWS (`InvalidClientTokenId`)
-- **Date** : 2026-11-21
+- **Statut** : **Acceptée le 2026-11-25** par le propriétaire (proposée le 2026-11-21), avec les hypothèses de coûts de [cost-estimate.md](../../04-quality/cost-estimate.md) §4. Implémentée (code, IaC, tests) mais **non déployée** à cette date : le compte AWS fourni est en cours d'activation (voir [decisions-pending.md](../decisions-pending.md) §2)
+- **Date** : 2026-11-21 (proposition), 2026-11-25 (acceptation)
 - **Déclencheur** : demande du propriétaire (« faire tout le pipeline et le déployer sur AWS (test), même si le modèle n'est pas optimisé »)
 - **Modifie** : [ADR-0007](0007-sagemaker-two-endpoints.md) (endpoint temporaire → aucun endpoint), [ADR-0002](0002-s3-glue-athena-parquet.md) (job ETL Glue → étape SageMaker Processing ; Glue reste le catalogue), D-06 (SHAP calculé dans la Lambda, pas dans un script d'inférence SageMaker)
 - **S'appuie sur** : l'image Lambda testée en local (option A, 2026-11-14), [ADR-0011](0011-region-budget-cost-guardrails.md), [cost-estimate.md](../../04-quality/cost-estimate.md)
@@ -41,5 +41,5 @@
 - (−) **Le contrôle D-22 automatique porte sur la validation**, sur laquelle le seuil a été choisi : il est légèrement optimiste. C'est un garde-fou, pas une mesure finale ; le test n'est pas réutilisé (ADR-0004).
 - (−) Démarrage à froid de la Lambda : image de 2 Go, plus téléchargement et chargement du bundle (2,2 s en local hors réseau) ; la première requête après un déploiement peut dépasser le délai de 29 s d'API Gateway (à mesurer, T7.8).
 - (−) Un modèle promu est servi au plus tard 5 minutes après l'approbation (conteneurs déjà démarrés).
-- (−) Écarts documentaires : le composant « endpoint » des diagrammes et CMP-02 « job Glue » ne correspondent plus au déploiement de test ; à aligner si l'ADR est acceptée.
+- Documents alignés : diagrammes et `system-components.md` décrivent le code implémenté depuis le 2026-11-23 (CMP-02 en SageMaker Processing, CMP-09 dans la Lambda) ; les statuts sont passés à « acceptée » le 2026-11-25. [ADR-0002](0002-s3-glue-athena-parquet.md), [ADR-0007](0007-sagemaker-two-endpoints.md), D-06 et D-07 portent une note de remplacement.
 - Réversible : brancher un `ModelBackend` SageMaker et ajouter une étape d'endpoint au pipeline suffirait à revenir à ADR-0007.

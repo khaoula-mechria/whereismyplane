@@ -75,6 +75,6 @@ flowchart LR
     train --> shap["SHAP"]
 ```
 
-La régression est reportée (ADR-0017) : une seule tâche, la classification. La promotion d'un bundle lu par la Lambda remplace l'endpoint de la conception d'origine dans le déploiement de test ([ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**) ; le jeu de test, déjà utilisé une fois (T4.6), n'intervient pas dans ce contrôle.
+La régression est reportée (ADR-0017) : une seule tâche, la classification. La promotion d'un bundle lu par la Lambda remplace l'endpoint de la conception d'origine dans le déploiement de test ([ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md), **acceptée le 2026-11-25**) ; le jeu de test, déjà utilisé une fois (T4.6), n'intervient pas dans ce contrôle.
 
 Voir aussi : [system-components.md](../system-components.md).

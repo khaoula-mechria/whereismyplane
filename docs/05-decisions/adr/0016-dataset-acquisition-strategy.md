@@ -65,5 +65,5 @@ Le propriétaire a ouvert un compte Pro et téléchargé le Parquet complet (`da
 - **Source de vols** : le Parquet Mostly Right. Les 31 archives BTS (900 Mo, licence non lue) deviennent **optionnelles** (contrôle croisé éventuel) ; leur téléchargement n'est plus nécessaire.
 - **Météo** : inchangée sur le fond. Les colonnes météo du Parquet (cutoff T-1h) sont **exclues des variables** ; la météo vient de NOAA par jointure as-of à T-2h (faisabilité vérifiée, D-01).
 - **Cible** : recalculée `departure_delay_minutes > 15` ; la colonne `departure_delayed_15` (≥ 15) n'est pas utilisée (5 857 vols à exactement 15 min).
-- **Licence** : champ `license` de la table à `null` ; usage local, pas de redistribution du fichier ; à confirmer auprès de l'éditeur.
+- **Licence** : champ `license` de la table à `null` ; usage local, pas de redistribution du fichier ; à confirmer auprès de l'éditeur. **2026-11-25** : dépôt dans le bucket S3 privé du projet autorisé, fichiers vol par vol jamais publics ([ADR-0020](0020-licensed-data-private-storage.md), D-24).
 - **Conséquence** : ADR-0003 (T-2h) est maintenue sans changement.

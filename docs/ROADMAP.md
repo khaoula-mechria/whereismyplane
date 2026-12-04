@@ -72,7 +72,7 @@
 - **Critères de fin** :
   - pipeline : préparation, entraînement, métriques, contrôle qualité ;
   - modèles validés enregistrés dans le Model Registry ;
-  - un endpoint de classification déployable et supprimable — si [ADR-0018](05-decisions/adr/0018-aws-test-deployment-architecture.md) (proposée) est acceptée : modèle approuvé promu sous forme de bundle S3 et servi par la Lambda, aucun endpoint.
+  - modèle approuvé promu sous forme de bundle S3 et servi par la Lambda, aucun endpoint ([ADR-0018](05-decisions/adr/0018-aws-test-deployment-architecture.md), acceptée le 2026-11-25 ; à l'origine : un endpoint de classification déployable et supprimable).
 
 ### Étape 6 — Infrastructure avec CDK
 - **Où** : AWS
@@ -88,7 +88,7 @@
 - **Dépend de** : 6
 - **Résultat attendu** : application utilisable.
 - **Critères de fin** :
-  - flux de prédiction : frontend, API Gateway, Lambda, endpoint SageMaker (ou modèle dans la Lambda si ADR-0018 est acceptée) ;
+  - flux de prédiction : frontend, API Gateway, Lambda avec le modèle en processus (ADR-0018 ; aucun endpoint SageMaker) ;
   - validation des entrées côté Lambda ;
   - dashboard avec statistiques par compagnie, aéroport et itinéraire.
 

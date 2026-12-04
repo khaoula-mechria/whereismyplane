@@ -1,6 +1,6 @@
 # ADR-0007 — Endpoints SageMaker temporaires (initialement : deux modèles, deux endpoints)
 
-- **Statut** : Acceptée, **modifiée par [ADR-0017](0017-regression-postponed.md) (2026-11-14) : un seul modèle, donc un seul endpoint de classification** ; le texte ci-dessous décrit le plan initial à deux endpoints. Acceptée — deux endpoints (synthèse), SHAP dans l'inférence (D-06 tranchée), endpoints temporaires (D-07 tranchée). L'**évaluation de l'inférence serverless** reste à faire (T5.7)
+- **Statut** : **Remplacée pour le déploiement de test par [ADR-0018](0018-aws-test-deployment-architecture.md) (acceptée le 2026-11-25)** : aucun endpoint SageMaker, modèle et SHAP exécutés dans la Lambda (D-06 et D-07 modifiées) ; revenir à un endpoint reste possible par le contrat `ModelBackend`. Historique : acceptée, **modifiée par [ADR-0017](0017-regression-postponed.md) (2026-11-14) : un seul modèle, donc un seul endpoint de classification** ; le texte ci-dessous décrit le plan initial à deux endpoints. Acceptée — deux endpoints (synthèse), SHAP dans l'inférence (D-06 tranchée), endpoints temporaires (D-07 tranchée). L'**évaluation de l'inférence serverless** reste à faire (T5.7)
 - **Date** : 2026-11-05 (formalisation)
 
 ## Contexte
@@ -34,3 +34,7 @@ Un endpoint de classification et un de régression, enregistrés dans le Model R
 ## Note du 2026-11-14 — hébergement de la route de prédiction
 
 La route `POST /v1/predict` est une **Lambda en image conteneur** (option A, choisie par le propriétaire : les dépendances du modèle, environ 316 Mo mesurés sur Windows, dépassent la limite de 250 Mo d'un paquet zip). L'appel au modèle passe par le contrat `ModelBackend` : modèle en processus pour les tests locaux et LocalStack, endpoint SageMaker temporaire ensuite (inchangé par rapport à cet ADR). Le choix « modèle hébergé dans Lambda plutôt que SageMaker » reste une question ouverte, non décidée.
+
+## Note du 2026-11-25 — question tranchée
+
+Le propriétaire a accepté [ADR-0018](0018-aws-test-deployment-architecture.md) : pour le déploiement de test, le modèle est servi **dans la Lambda** à partir d'un bundle S3 promu depuis le Model Registry. Aucun endpoint n'est créé ; l'évaluation de l'inférence serverless (T5.7) n'est plus nécessaire pour cet environnement.

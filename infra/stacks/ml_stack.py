@@ -8,7 +8,8 @@
   écriture du pointeur ``releases/current.json``).
 
 **Aucun endpoint SageMaker** n'est créé (ADR-0018) : rien n'est facturé hors exécution du
-pipeline (quelques minutes d'instance ml.m5.large par exécution).
+pipeline (quelques minutes d'instance par exécution : ml.t3.large pour le Processing,
+ml.m5.large ou ml.g6.xlarge pour l'entraînement selon le quota).
 """
 
 from __future__ import annotations
@@ -88,7 +89,10 @@ class MLStack(cdk.Stack):
         role.add_to_policy(
             iam.PolicyStatement(
                 sid="ModelRegistry",
+                # L'étape RegisterModel appelle CreateModelPackageGroup même si le groupe existe
+                # (AccessDenied constaté le 2026-12-04) : autorisé sur ce seul groupe.
                 actions=[
+                    "sagemaker:CreateModelPackageGroup",
                     "sagemaker:CreateModelPackage",
                     "sagemaker:DescribeModelPackage",
                     "sagemaker:DescribeModelPackageGroup",

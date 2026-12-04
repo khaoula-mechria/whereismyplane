@@ -26,7 +26,7 @@ Principes confirmés : moindre privilège IAM, chiffrement, aucun secret dans le
 
 Règles : aucune ressource `*` sans justification écrite ; une revue des politiques avant chaque déploiement (AC-19).
 
-**Implémenté (déploiement de test, ADR-0018 proposée, non déployé)** : la Lambda de prédiction lit seulement `releases/*` (bundle du modèle, aucun `sagemaker:InvokeEndpoint`) ; la Lambda de statistiques lit seulement `processed/flights/*` (DuckDB, pas d'Athena) ; la Lambda de l'assistant, quand elle est synthétisée, lit ces deux préfixes et n'a `bedrock:InvokeModel` que sur le modèle fourni. Aucun rôle Glue d'ETL : le rôle SageMaker du pipeline est restreint à des préfixes S3 précis (`infra/stacks/ml_stack.py`). La revue IAM T6.7 reste à faire.
+**Implémenté (déploiement de test, ADR-0018 acceptée, non déployé)** : la Lambda de prédiction lit seulement `releases/*` (bundle du modèle, aucun `sagemaker:InvokeEndpoint`) ; la Lambda de statistiques lit seulement `processed/flights/*` (DuckDB, pas d'Athena) ; la Lambda de l'assistant, quand elle est synthétisée, lit ces deux préfixes et n'a `bedrock:InvokeModel` que sur le modèle fourni. Aucun rôle Glue d'ETL : le rôle SageMaker du pipeline est restreint à des préfixes S3 précis (`infra/stacks/ml_stack.py`). La revue IAM T6.7 reste à faire.
 
 ## 3. Données
 

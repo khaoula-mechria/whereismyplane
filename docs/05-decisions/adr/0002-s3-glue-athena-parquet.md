@@ -1,6 +1,6 @@
 # ADR-0002 — S3 + Glue + Athena + Parquet plutôt que Redshift
 
-- **Statut** : Acceptée (synthèse du projet)
+- **Statut** : Acceptée (synthèse du projet) ; **modifiée par [ADR-0018](0018-aws-test-deployment-architecture.md) (acceptée le 2026-11-25)** : pas de job ETL Glue/PySpark, la préparation pandas/DuckDB s'exécute en SageMaker Processing ; Glue reste le catalogue (projection de partitions), Athena reste disponible pour l'analyse ad hoc ; `/v1/stats` passe par DuckDB. Les zones sont des préfixes d'un seul bucket privé (`raw/`, `processed/`, `releases/`)
 - **Date** : 2026-11-05 (formalisation)
 
 ## Contexte

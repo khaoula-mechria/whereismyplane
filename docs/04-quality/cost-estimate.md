@@ -1,6 +1,8 @@
 # Maîtrise et estimation des coûts
 
-> **Mise à jour du 2026-11-21 : G0 levé pour l'environnement de test** (demande explicite du propriétaire). Le déploiement implémenté ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), proposée) **ne crée aucun endpoint SageMaker** : postes recalculés au §10.
+> **Mise à jour du 2026-11-25 : hypothèses d'usage (§4) et recalcul du §10 validés par le propriétaire**, en même temps que l'acceptation d'[ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md). ECR et CloudFront restent non relevés ; à remplacer par la facture réelle après le premier mois.
+>
+> **Mise à jour du 2026-11-21 : G0 levé pour l'environnement de test** (demande explicite du propriétaire). Le déploiement implémenté (ADR-0018, acceptée le 2026-11-25) **ne crée aucun endpoint SageMaker** : postes recalculés au §10.
 
 > **Mise à jour du 2026-11-14 (ADR-0017) : un seul endpoint (classification) tant que la régression est reportée.** Un second endpoint ajouterait environ 0,92 USD (nominal) à 19,32 USD (oublié une semaine) par mois.** Les totaux ci-dessous sont recalculés pour un endpoint ; le coût d'entraînement est conservé tel quel (prudent).
 >
@@ -52,7 +54,9 @@ Source : fichiers publics AWS Price List (`pricing.us-east-1.amazonaws.com/offer
 
 **Non relevés (à compléter avant G0)** : **registre d'images ECR** (l'image Lambda de prédiction fait 2,18 Go non compressée : stockage mensuel à chiffrer), CloudFront (transfert sortant), Bedrock Knowledge Bases et son magasin vectoriel (RAG optionnel, D-15), durée minimale de facturation et nombre minimal de DPU de Glue, transfert de données sortant S3/API. **La présence d'un modèle dans la liste tarifaire ne prouve pas sa disponibilité, le Tool Calling ni la qualité en français** : le choix du modèle reste en attente ([ADR-0012](../05-decisions/adr/0012-bedrock-model-selection.md)).
 
-## 4. Hypothèses d'usage (à valider par le propriétaire)
+## 4. Hypothèses d'usage (validées par le propriétaire le 2026-11-25)
+
+Pour le déploiement de test, les lignes « Glue » et « Endpoint » ne s'appliquent plus (ADR-0018) : voir le §10.
 
 | Hypothèse | Nominal | Pessimiste |
 |---|---|---|
@@ -127,7 +131,7 @@ Conditions proposées pour lever G0 (à approuver ou amender par le propriétair
 |---|---|---|---|---|
 | — | — | — | — | Aucune ressource AWS déployée |
 
-## 10. Déploiement de test implémenté (ADR-0018) — postes qui changent
+## 10. Déploiement de test implémenté (ADR-0018, acceptée le 2026-11-25) — postes qui changent
 
 Calcul avec les **tarifs du §3** ; les postes sans tarif relevé sont signalés, pas estimés.
 
@@ -141,7 +145,37 @@ Calcul avec les **tarifs du §3** ; les postes sans tarif relevé sont signalés
 | Lambda | 0,34 USD | même ordre | 1 536 Mo pour la prédiction, 1 024 Mo pour les statistiques ; démarrages à froid plus longs (image de 2 Go + bundle) |
 | **ECR (image d'exécution)** | non relevé | **non relevé** | Une image (~2,2 Go non compressée) par version de code, dans le dépôt d'actifs de `cdk bootstrap`, **non supprimée par `cdk destroy`** ; taille compressée à mesurer après le premier envoi |
 | **CloudFront** | non relevé | **non relevé** | Console de test et relais `/v1/*` ; transfert attendu très faible |
-| AWS Budgets | — | non relevé | 1 budget, 4 notifications |
+| AWS Budgets | — | non relevé | 1 budget, 4 notifications, envoyées à chaque adresse fournie au déploiement (2 prévues) |
 
 Conclusion provisoire : le sous-total nominal hors Bedrock passe de 6,03 USD à **2,44 USD** (6,03 − 0,92 endpoint − 1,76 Glue − 0,80 secrets − 0,46 entraînement + 0,35 pipeline), **hors ECR et CloudFront** (non relevés), car il n'y a plus ni endpoint ni job Glue. Bedrock n'est pas déployé (ADR-0012). **Le risque principal « endpoint oublié » disparaît du déploiement**, mais il reste possible à la main (garde-fou quotidien). Ces chiffres sont **à remplacer par la facture réelle** après le premier mois (Cost Explorer, `aeropulse_aws.py check-resources --cost`).
 
+
+## 11. Recalcul pour `eu-north-1` (Stockholm, ADR-0021, 2026-12-03)
+
+Source : mêmes fichiers publics AWS Price List, région `eu-north-1` (`pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<service>/current/eu-north-1/index.json`), lus le 2026-12-03. Dates de publication : SageMaker 2026-12-03 · Lambda 2026-11-25 · API Gateway 2026-11-23 · S3 2026-11-29 · CloudWatch 2026-11-25 · Athena 2026-12-01 · ECR 2026-12-03 · Glue 2026-12-01. L'offre gratuite n'est pas déduite. Hypothèses d'usage : inchangées (§4 et §10).
+
+| Service | `us-east-1` (§3) | `eu-north-1` |
+|---|---|---|
+| SageMaker `ml.m5.large`, entraînement | 0,115 USD/h | **0,122 USD/h** |
+| SageMaker `ml.m5.large`, Processing | non relevé | **0,122 USD/h** |
+| Lambda (x86) | 0,20 USD/M requêtes ; 0,0000166667 USD/Go-s | identique |
+| API Gateway REST | 3,50 USD/M | identique |
+| S3 Standard | 0,023 USD/Go-mois ; GET 0,004 USD/10 000 | identique |
+| Athena | 5,00 USD/To analysé | identique |
+| CloudWatch | journaux 0,50 USD/Go ingéré, 0,03 USD/Go-mois ; alarme 0,10 USD | journaux 0,50 USD/Go ingéré, **0,028** USD/Go-mois ; alarme standard **0,10 USD** (confirmé) |
+| ECR (stockage d'images) | non relevé | **0,10 USD/Go-mois** |
+| SageMaker `ml.t3.large`, Processing | non relevé | **0,104 USD/h** |
+| SageMaker `ml.g6.xlarge`, entraînement (GPU) | non relevé | **1,195 USD/h** |
+| Glue Data Catalog | non relevé | 1 USD / 100 000 objets-mois ; 1 USD / million de requêtes (offre gratuite annoncée, non déduite) |
+
+| Poste (déploiement de test) | `us-east-1` (§10) | `eu-north-1` | Calcul |
+|---|---|---|---|
+| SageMaker, pipeline | ≈ 0,35 | **≈ 0,33** (CPU) ; **≈ 1,40** (entraînement sur GPU) | Quotas du compte : Processing sur `ml.t3.large` à 0,104 USD/h ; entraînement sur `ml.m5.large` à 0,122 USD/h une fois le quota accordé, sinon sur `ml.g6.xlarge` à 1,195 USD/h. 4 exécutions × (2 × 15 min × 0,104 + 15 min × prix de l'entraînement) |
+| Lambda, API Gateway, S3, Athena | 0,53 | 0,53 | mêmes tarifs |
+| CloudWatch | 1,56 | ≤ 1,56 | stockage des journaux un peu moins cher, alarmes au même prix |
+| Glue (catalogue) | 0 | ≈ 0 | 1 base et 1 table, soit 2 objets |
+| **ECR** | non relevé | **≤ 0,22 par version d'image conservée** | borne haute : 2,2 Go non compressés × 0,10 USD ; la taille compressée, plus faible, est à mesurer après le premier envoi. Les versions s'accumulent dans le dépôt d'actifs de `cdk bootstrap` |
+| CloudFront | non relevé | non relevé | tarif par zone de diffusion, pas par région ; transfert attendu très faible |
+| **Sous-total hors Bedrock** | **2,44** | **≈ 2,42 (CPU) à 3,49 (GPU) + ECR (≤ 0,22 par version)** | |
+
+Conclusion : le passage à Stockholm ne change presque rien. On reste entre 2,4 et 3,5 USD/mois hors Bedrock, selon que l'entraînement tourne sur CPU ou sur GPU, avec une image conservée, soit loin des 100 USD. **La condition de coûts d'ADR-0021 est remplie.** Bedrock n'est pas chiffré pour `eu-north-1` : le modèle n'est pas choisi (ADR-0012). Ces chiffres seront remplacés par la facture réelle après le premier mois.

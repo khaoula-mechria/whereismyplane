@@ -53,7 +53,7 @@ Parallélisme possible :
 | D (après G0) | API Gateway, Lambda, CloudFront, Bedrock (à la requête, modèle à vérifier) | Endpoints créés pour la démonstration uniquement |
 | E (après G0) | Knowledge Base (coût de base à vérifier avant) | Supprimée après la démonstration si le coût est fixe |
 
-Déploiement de test implémenté ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**) : aucun endpoint SageMaker, seuls les jobs du pipeline sont facturés à l'exécution ; G0 a été levé pour cet environnement le 2026-11-21 (recalcul : [cost-estimate.md](../04-quality/cost-estimate.md) §10).
+Déploiement de test implémenté ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **acceptée le 2026-11-25**) : aucun endpoint SageMaker, seuls les jobs du pipeline sont facturés à l'exécution ; G0 a été levé pour cet environnement le 2026-11-21, hypothèses validées le 2026-11-25 (recalcul : [cost-estimate.md](../04-quality/cost-estimate.md) §10).
 
 Aucun coût n'est affirmé ici : voir [cost-estimate.md](../04-quality/cost-estimate.md). Les alertes AWS Budgets (50/80/100 %) ne coupent pas les dépenses : vérification régulière des ressources actives à chaque session.
 
@@ -85,4 +85,4 @@ Commune à tous les lots (voir [acceptance-criteria.md](../01-planning/acceptanc
 
 ## 8. Hypothèses du plan
 
-Une personne ; accès à un compte AWS (non confirmé) ; un modèle Bedrock adapté disponible en `us-east-1` (à vérifier) ; aucune échéance connue (non fournie). Si l'une de ces hypothèses est fausse, les phases C à E sont les plus sensibles ([risk-register.md](risk-register.md)).
+Une personne ; compte AWS fourni le 2026-11-25 (activation en cours) ; un modèle Bedrock adapté disponible en `us-east-1` (à vérifier) ; aucune échéance connue (non fournie). Si l'une de ces hypothèses est fausse, les phases C à E sont les plus sensibles ([risk-register.md](risk-register.md)).

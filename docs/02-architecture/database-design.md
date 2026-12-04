@@ -4,7 +4,7 @@ Le projet n'a pas de base de données transactionnelle en MVP [Proposé] : le «
 
 ## 0. Tables implémentées
 
-En local sous `data/` (jamais versionné) ; dans le déploiement de test ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **proposée**, rien de déployé), **un seul bucket de données privé** (`infra/stacks/data_stack.py`) au lieu de buckets séparés par rôle, plus le bucket du site.
+En local sous `data/` (jamais versionné) ; dans le déploiement de test ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md), **acceptée**, rien de déployé ; licence : [ADR-0020](../05-decisions/adr/0020-licensed-data-private-storage.md)), **un seul bucket de données privé** (`infra/stacks/data_stack.py`) au lieu de buckets séparés par rôle, plus le bucket du site.
 
 | Local | S3 (bucket de données) | Contenu | Produit par |
 |---|---|---|---|

@@ -38,12 +38,25 @@ def deterministic_names(dataset_dir: Path) -> int:
     return renamed
 
 
+def clear_dir(d: Path) -> None:
+    """Vide ``d`` sans supprimer le dossier lui-même (le crée s'il manque).
+
+    Sous SageMaker Processing, chaque dossier de sortie est un point de montage : le supprimer
+    échoue (``OSError: [Errno 16] Device or resource busy``, première exécution du 2026-12-03).
+    """
+    d.mkdir(parents=True, exist_ok=True)
+    for child in d.iterdir():
+        if child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
+
+
 def run(raw_dir: Path, out_dir: Path, expected_rows: int | None) -> dict[str, object]:
     processed = out_dir / "processed"
     ml_dir, serving_dir, analytics_dir = out_dir / "ml", out_dir / "serving", out_dir / "analytics"
     for d in (processed, ml_dir, serving_dir, analytics_dir):
-        if d.exists():
-            shutil.rmtree(d)
+        clear_dir(d)  # relance idempotente, sans toucher aux points de montage
     report: dict[str, object] = {
         "prepare": pipeline.run(
             raw_dir,

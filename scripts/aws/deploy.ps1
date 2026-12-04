@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Déploie l'environnement de test AeroPulse (us-east-1) de bout en bout.
+  Déploie l'environnement de test AeroPulse (eu-north-1, ADR-0021) de bout en bout.
 
 .DESCRIPTION
   1. Préalables : identifiants AWS valides, Docker démarré, Node.js présent.
@@ -12,13 +12,17 @@
   Option -RunPipeline : lance aussi une exécution du pipeline SageMaker (quelques centimes).
 
   Coût : voir docs/04-quality/cost-estimate.md. Aucun endpoint SageMaker n'est créé.
-  Ne jamais committer l'adresse e-mail : elle est passée en paramètre, pas écrite dans le dépôt.
+  Ne jamais committer les adresses e-mail : elles sont passées en paramètre, pas écrites dans le dépôt.
+  Chaque adresse reçoit les alertes de budget et un abonnement SNS à confirmer.
 
 .EXAMPLE
   .\scripts\aws\deploy.ps1 -BudgetEmail "moi@exemple.org"
+
+.EXAMPLE
+  .\scripts\aws\deploy.ps1 -BudgetEmail moi@exemple.org, collegue@exemple.org
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$BudgetEmail,
+    [Parameter(Mandatory = $true)][string[]]$BudgetEmail,
     [switch]$SkipChecks,
     [switch]$RunPipeline
 )
@@ -27,7 +31,8 @@ $ErrorActionPreference = "Stop"
 $Cdk = "aws-cdk@2.1147.0"
 $Ops = "scripts/aws/aeropulse_aws.py"
 Set-Location (Resolve-Path (Join-Path $PSScriptRoot "..\.."))
-$env:AEROPULSE_BUDGET_EMAIL = $BudgetEmail
+$Emails = $BudgetEmail -join ","  # infra/settings.py : adresses séparées par des virgules
+$env:AEROPULSE_BUDGET_EMAIL = $Emails
 
 function Invoke-Step {
     param([string]$Name, [scriptblock]$Block)
@@ -39,6 +44,7 @@ function Invoke-Step {
 Invoke-Step "Identité AWS" { uv run python $Ops whoami }
 $identity = (uv run python $Ops whoami) | ConvertFrom-Json
 $account = $identity.account
+$region = $identity.region  # infra/constants.py (REGION)
 
 Invoke-Step "Docker démarré" { docker info --format "{{.ServerVersion}}" }
 
@@ -50,12 +56,12 @@ if (-not $SkipChecks) {
 }
 
 Invoke-Step "Contexte de l'image" { uv run python scripts/build_lambda_context.py }
-Invoke-Step "CDK bootstrap aws://$account/us-east-1" {
-    npx --yes $Cdk bootstrap "aws://$account/us-east-1" -c "budget_email=$BudgetEmail"
+Invoke-Step "CDK bootstrap aws://$account/$region" {
+    npx --yes $Cdk bootstrap "aws://$account/$region" -c "budget_email=$Emails"
 }
 # --require-approval broadening : CDK demande confirmation pour tout élargissement IAM.
 Invoke-Step "CDK deploy (5 stacks)" {
-    npx --yes $Cdk deploy --all --require-approval broadening -c "budget_email=$BudgetEmail" `
+    npx --yes $Cdk deploy --all --require-approval broadening -c "budget_email=$Emails" `
         --outputs-file cdk.out/outputs.json
 }
 
@@ -69,6 +75,6 @@ if ($RunPipeline) {
     Write-Host "Suivi : uv run python $Ops pipeline-status"
 }
 
-Write-Host "`nDéployé. Confirmer l'abonnement SNS reçu par e-mail (alertes)." -ForegroundColor Green
+Write-Host "`nDéployé. Chaque adresse doit confirmer l'abonnement SNS reçu par e-mail (alertes)." -ForegroundColor Green
 Write-Host "Clé d'API : uv run python $Ops api-key"
 Write-Host "Ressources facturables : uv run python $Ops check-resources"

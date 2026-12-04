@@ -3,7 +3,7 @@
 **Désactivé par défaut** : le modèle Bedrock n'est pas choisi (ADR-0012). Rien de ce module n'est
 synthétisé sans ``-c bedrock_model_id=<identifiant>`` (ou ``AEROPULSE_BEDROCK_MODEL_ID``). Le
 choix de l'identifiant reste une décision du propriétaire, après vérification de la
-disponibilité dans ``us-east-1`` (T8.1).
+disponibilité dans ``eu-north-1`` (T8.1, ADR-0021).
 
 Garde-fous de coût : 1 requête/s (rafale 2) sur la route, boucle d'outils bornée et jetons de
 sortie plafonnés dans l'orchestrateur, quota quotidien du plan d'usage commun à l'API.
@@ -41,7 +41,7 @@ def chat_method_options() -> dict[str, apigw.MethodDeploymentOptions]:
 def bedrock_resources(model_id: str, account: str) -> list[str]:
     """ARN autorisés : le modèle demandé seulement (moindre privilège).
 
-    Un identifiant préfixé par une géographie (``us.``…) est un profil d'inférence inter-régions :
+    Un identifiant préfixé par une géographie (``eu.``…) est un profil d'inférence inter-régions :
     le profil et le modèle de fondation sous-jacent (dans les régions du profil) sont nécessaires.
     À vérifier au premier déploiement réel.
     """

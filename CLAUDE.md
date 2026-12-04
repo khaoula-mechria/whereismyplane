@@ -1,6 +1,6 @@
 # CLAUDE.md — AeroPulse (anciennement FlightWise)
 
-Plateforme de prédiction et d'analyse des retards de vols (S3/Glue/Athena, SageMaker, Lambda/API Gateway, Bedrock). Région `us-east-1`, budget maximal 100 USD/mois. **Phase actuelle : planification** — voir `docs/PROGRESS.md`.
+Plateforme de prédiction et d'analyse des retards de vols (S3/Glue/Athena, SageMaker, Lambda/API Gateway, Bedrock). Région `eu-north-1` (Stockholm, ADR-0021, remplace `us-east-1`), budget maximal 100 USD/mois. **Phase actuelle : planification** — voir `docs/PROGRESS.md`.
 
 ## Au début de chaque session
 
@@ -22,7 +22,7 @@ Mettre à jour `docs/PROGRESS.md` (étape, tâches faites, prochaines actions, r
 - Dataset principal : NYC Flight Delays and Weather (2023–2025), JFK/EWR/LGA. Ses caractéristiques sont **annoncées, non vérifiées** tant que le fichier réel n'a pas été inspecté (`docs/dataset-card.md`). Ne pas présenter les résultats comme des prédictions en temps réel.
 - **Aucune donnée, aucun résultat, aucun coût ni aucune configuration AWS inventés.** Si les horodatages météo ne permettent pas de reconstruire l'état à T-2h, signaler le blocage ; ne pas fabriquer de données.
 - **Budget** : aucun déploiement AWS payant avant une estimation de coûts compatible avec 100 USD/mois (`docs/04-quality/cost-estimate.md`). Les alertes AWS Budgets ne coupent pas les dépenses : vérifier régulièrement les ressources actives.
-- Modèle Bedrock non choisi tant que la disponibilité n'est pas vérifiée dans `us-east-1` (ADR-0012).
+- Modèle Bedrock non choisi tant que la disponibilité n'est pas vérifiée dans `eu-north-1` (ADR-0012, ADR-0021).
 - Ne pas commencer une tâche dont une décision « En attente » est un prérequis (voir `docs/05-decisions/decisions-pending.md`).
 - Distinguer toujours ce qui est confirmé, proposé, supposé ou inconnu.
 

@@ -2,9 +2,9 @@
 
 Les unités déployables d'AeroPulse (région `us-east-1`) et leurs échanges.
 
-## 1. Déploiement de test implémenté (ADR-0018, proposée)
+## 1. Déploiement de test implémenté (ADR-0018, acceptée)
 
-Ce que synthétise `infra/app.py` ([infra/README.md](../../../infra/README.md)) ; **rien n'est déployé à ce jour**. [ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md) est **proposée** (D-23 en attente) : aucun endpoint SageMaker, préparation en SageMaker Processing, Glue réduit au catalogue.
+Ce que synthétise `infra/app.py` ([infra/README.md](../../../infra/README.md)) ; **rien n'est déployé à ce jour**. [ADR-0018](../../05-decisions/adr/0018-aws-test-deployment-architecture.md) est **acceptée** (D-23, 2026-11-25) : aucun endpoint SageMaker, préparation en SageMaker Processing, Glue réduit au catalogue.
 
 ```mermaid
 flowchart LR

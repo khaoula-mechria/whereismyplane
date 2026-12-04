@@ -159,7 +159,7 @@ def _event(group: str = "grp", status: str = "Approved") -> dict[str, Any]:
         "detail": {
             "ModelPackageGroupName": group,
             "ModelApprovalStatus": status,
-            "ModelPackageArn": "arn:aws:sagemaker:us-east-1:1:model-package/grp/3",
+            "ModelPackageArn": "arn:aws:sagemaker:eu-north-1:1:model-package/grp/3",
         }
     }
 

@@ -1,8 +1,10 @@
 """Paramètres communs de l'application CDK : région, nommage, étiquettes, contexte.
 
-Région imposée ``us-east-1`` (ADR-0011). Aucune valeur sensible n'est versionnée : l'adresse de
-notification du budget vient du contexte ``-c budget_email=...`` ou de la variable
-d'environnement ``AEROPULSE_BUDGET_EMAIL`` (jamais de ``cdk.context.json`` committé).
+Région imposée ``eu-north-1`` (ADR-0021, qui remplace ``us-east-1`` d'ADR-0011). Aucune valeur
+sensible n'est versionnée : les adresses de notification du budget viennent du contexte
+``-c budget_email=...`` ou de la variable d'environnement ``AEROPULSE_BUDGET_EMAIL`` (jamais de
+``cdk.context.json`` committé). Plusieurs adresses se séparent par des virgules :
+``-c budget_email=a@exemple.org,b@exemple.org``.
 """
 
 from __future__ import annotations
@@ -19,7 +21,8 @@ from infra.constants import ENVIRONMENT, PROJECT, REGION
 ROOT = Path(__file__).resolve().parent.parent
 TAGS = {"project": PROJECT, "environment": ENVIRONMENT, "managed-by": "cdk"}
 DEFAULT_BUDGET_USD = 100  # D-12b
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MAX_BUDGET_EMAILS = 10  # AWS Budgets : 10 abonnés e-mail au plus par notification
+_EMAIL = re.compile(r"^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$")
 _MODEL_ID = re.compile(r"^[a-z0-9][a-z0-9.\-:]{2,127}$")
 
 
@@ -27,9 +30,22 @@ class SettingsError(ValueError):
     """Paramètre de déploiement manquant ou invalide."""
 
 
+def parse_emails(raw: str) -> tuple[str, ...]:
+    """Adresses séparées par des virgules ou des points-virgules, sans doublon, toutes valides."""
+    emails = tuple(dict.fromkeys(e.strip() for e in re.split(r"[,;]", raw) if e.strip()))
+    if not emails or not all(_EMAIL.fullmatch(e) for e in emails):
+        raise SettingsError(
+            "adresse(s) de notification du budget requise(s) : "
+            "-c budget_email=<adresse>[,<adresse>] ou AEROPULSE_BUDGET_EMAIL"
+        )
+    if len(emails) > MAX_BUDGET_EMAILS:
+        raise SettingsError(f"au plus {MAX_BUDGET_EMAILS} adresses de notification du budget")
+    return emails
+
+
 @dataclass(frozen=True)
 class Settings:
-    budget_email: str
+    budget_emails: tuple[str, ...]
     budget_usd: int
     runtime_image_dir: Path
     src_dir: Path
@@ -39,14 +55,12 @@ class Settings:
 
     @staticmethod
     def from_app(app: cdk.App) -> Settings:
-        email = app.node.try_get_context("budget_email") or os.environ.get(
-            "AEROPULSE_BUDGET_EMAIL", ""
-        )
-        if not _EMAIL.fullmatch(str(email)):
-            raise SettingsError(
-                "adresse de notification du budget requise : "
-                "-c budget_email=<adresse> ou AEROPULSE_BUDGET_EMAIL"
+        emails = parse_emails(
+            str(
+                app.node.try_get_context("budget_email")
+                or os.environ.get("AEROPULSE_BUDGET_EMAIL", "")
             )
+        )
         image_dir = Path(str(app.node.try_get_context("runtime_image_dir") or "build/runtime"))
         if not image_dir.is_absolute():
             image_dir = ROOT / image_dir
@@ -63,7 +77,7 @@ class Settings:
         if model_id and not _MODEL_ID.fullmatch(model_id):
             raise SettingsError(f"identifiant de modèle Bedrock invalide : {model_id!r}")
         return Settings(
-            budget_email=str(email),
+            budget_emails=emails,
             budget_usd=budget,
             runtime_image_dir=image_dir,
             src_dir=ROOT / "src",

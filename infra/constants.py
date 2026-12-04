@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-REGION = "us-east-1"  # ADR-0011
+REGION = "eu-north-1"  # ADR-0021 (remplace la région d'ADR-0011)
+# AWS Budgets (global au compte) : CloudFormation ne le propose pas en eu-north-1 (vérifié le
+# 2026-12-03). Seule la stack du budget est déclarée dans cette région.
+BUDGET_REGION = "us-east-1"
 PROJECT = "aeropulse"
 ENVIRONMENT = "dev"
 STACK_PREFIX = "AeroPulse"
@@ -18,3 +21,8 @@ BUNDLE_POINTER_KEY = "releases/current.json"
 PREVIOUS_POINTER_KEY = "releases/previous.json"
 PROCESSED_PREFIX = "processed/flights/"
 RAW_PREFIX = "raw/"
+# API REST (BackendStack, et émulation LocalStack) : protection du budget par clé (IR-02).
+API_STAGE = "live"
+RATE_LIMIT = 5  # requêtes par seconde
+BURST_LIMIT = 10
+DAILY_QUOTA = 2000  # requêtes par jour
