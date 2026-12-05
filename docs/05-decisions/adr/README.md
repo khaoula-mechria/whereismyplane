@@ -15,7 +15,7 @@ Une ADR par décision structurante : contexte, décision, alternatives, conséqu
 | [0009](0009-weather-at-t2h.md) | Météo disponible à T-2h (option A) | **Acceptée sous condition** (horodatages à vérifier) | D-01 |
 | [0010](0010-dataset-nyc-2023-2025.md) | Dataset NYC 2023–2025 | Acceptée (caractéristiques et licence à vérifier) | — |
 | [0011](0011-region-budget-cost-guardrails.md) | us-east-1, budget 100 USD/mois, garde-fous | Acceptée (estimation requise avant déploiement) ; **région remplacée par 0021** (`eu-north-1`), budget et garde-fous inchangés | D-12 (région, budget) |
-| [0012](0012-bedrock-model-selection.md) | Choix du modèle Bedrock | **En attente de vérification** | D-12 (modèle) |
+| [0012](0012-bedrock-model-selection.md) | Choix du modèle Bedrock | **Acceptée** (2026-12-05) : Amazon Nova Pro, `eu.amazon.nova-pro-v1:0` (8/8 réponses sourcées au banc ; Claude bloqué par le formulaire Anthropic) | D-12 (modèle) |
 | [0013](0013-mvp-api-usage-scope.md) | Périmètre d'usage de l'API en MVP | Acceptée | D-02, D-05, D-09, D-13, D-16 |
 | [0014](0014-development-tooling.md) | uv, React + Vite | Acceptée ; **D-04 modifiée par 0022** (site 3D en TypeScript sans framework) | D-04, D-11 |
 | [0015](0015-classification-threshold-selection.md) | Choix du seuil de classification | Acceptée | D-08 |

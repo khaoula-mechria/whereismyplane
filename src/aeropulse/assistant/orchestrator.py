@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -25,6 +26,18 @@ WITHHELD = (
     "absents des données consultées. Reformulez la question ou consultez les statistiques."
 )
 TRUNCATED = "Je n'ai pas pu terminer l'analyse dans les limites prévues. Précisez la question."
+NO_ANSWER = "Je n'ai pas de réponse à proposer. Précisez la question (compagnie, vol, date)."
+# Raisonnement que certains modèles (Amazon Nova) écrivent avant la réponse : jamais montré, et
+# retiré AVANT le contrôle des chiffres (il peut en contenir). Bloc non fermé : jusqu'à la fin.
+_THINKING = re.compile(r"<thinking>.*?(?:</thinking>|\Z)", re.DOTALL | re.IGNORECASE)
+
+
+_RESPONSE_TAG = re.compile(r"</?response>", re.IGNORECASE)
+
+
+def visible_text(text: str) -> str:
+    """Texte destiné à l'utilisateur : sans ``<thinking>…</thinking>`` ni balises ``<response>``."""
+    return _RESPONSE_TAG.sub("", _THINKING.sub(" ", text)).strip()
 
 
 class ConverseClient(Protocol):
@@ -115,7 +128,7 @@ class Assistant:
             uses = [b for b in output.get("content", []) if "toolUse" in b]
             if response.get("stopReason") != "tool_use" or not uses:
                 text = " ".join(b["text"] for b in output.get("content", []) if "text" in b)
-                return self._finish(text.strip(), message, history)
+                return self._finish(visible_text(text), message, history)
             out_of_rounds = round_index >= self._max_rounds
             if out_of_rounds or time.monotonic() - started > self._time_budget_s:
                 break
@@ -141,6 +154,10 @@ class Assistant:
         return out
 
     def _finish(self, text: str, message: str, history: list[dict[str, Any]]) -> AssistantResult:
+        if not text:
+            return AssistantResult(
+                answer=NO_ANSWER, sources=self._sources(history), tool_calls=len(history)
+            )
         results = [h["result"] for h in history if "result" in h]
         bad = grounding.ungrounded_numbers(text, grounding.allowed_numbers(results, message))
         if bad:

@@ -22,7 +22,7 @@ Mettre à jour `docs/PROGRESS.md` (étape, tâches faites, prochaines actions, r
 - Dataset principal : NYC Flight Delays and Weather (2023–2025), JFK/EWR/LGA. Ses caractéristiques sont **annoncées, non vérifiées** tant que le fichier réel n'a pas été inspecté (`docs/dataset-card.md`). Ne pas présenter les résultats comme des prédictions en temps réel.
 - **Aucune donnée, aucun résultat, aucun coût ni aucune configuration AWS inventés.** Si les horodatages météo ne permettent pas de reconstruire l'état à T-2h, signaler le blocage ; ne pas fabriquer de données.
 - **Budget** : aucun déploiement AWS payant avant une estimation de coûts compatible avec 100 USD/mois (`docs/04-quality/cost-estimate.md`). Les alertes AWS Budgets ne coupent pas les dépenses : vérifier régulièrement les ressources actives.
-- Modèle Bedrock non choisi tant que la disponibilité n'est pas vérifiée dans `eu-north-1` (ADR-0012, ADR-0021).
+- Modèle Bedrock : **Amazon Nova Pro** (`eu.amazon.nova-pro-v1:0`), vérifié et choisi le 2026-12-05 (ADR-0012) ; il reste un paramètre de déploiement (`-c bedrock_model_id`), jamais une constante du code.
 - Ne pas commencer une tâche dont une décision « En attente » est un prérequis (voir `docs/05-decisions/decisions-pending.md`).
 - Distinguer toujours ce qui est confirmé, proposé, supposé ou inconnu.
 

@@ -12,6 +12,8 @@
      export de scripts/export_site_data.py), bundle du modèle local.
   6. Test de fumée des routes déployées et du site.
   Option -RunPipeline : lance aussi une exécution du pipeline SageMaker (quelques centimes).
+  Option -BedrockModelId : déploie aussi l'assistant POST /v1/chat avec ce modèle (ADR-0012,
+  choisi le 2026-12-05 : eu.amazon.nova-pro-v1:0). Sans elle, la route /v1/chat est retirée.
 
   Coût : voir docs/04-quality/cost-estimate.md. Aucun endpoint SageMaker n'est créé.
   Ne jamais committer les adresses e-mail : elles sont passées en paramètre, pas écrites dans le dépôt.
@@ -26,7 +28,8 @@
 param(
     [Parameter(Mandatory = $true)][string[]]$BudgetEmail,
     [switch]$SkipChecks,
-    [switch]$RunPipeline
+    [switch]$RunPipeline,
+    [string]$BedrockModelId = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -64,8 +67,10 @@ Invoke-Step "CDK bootstrap aws://$account/$region" {
     npx --yes $Cdk bootstrap "aws://$account/$region" -c "budget_email=$Emails"
 }
 # --require-approval broadening : CDK demande confirmation pour tout élargissement IAM.
+$CdkContext = @("-c", "budget_email=$Emails")
+if ($BedrockModelId) { $CdkContext += @("-c", "bedrock_model_id=$BedrockModelId") }
 Invoke-Step "CDK deploy (6 stacks)" {
-    npx --yes $Cdk deploy --all --require-approval broadening -c "budget_email=$Emails" `
+    npx --yes $Cdk deploy --all --require-approval broadening @CdkContext `
         --outputs-file cdk.out/outputs.json
 }
 

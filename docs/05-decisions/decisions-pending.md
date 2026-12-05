@@ -21,7 +21,7 @@ Nom du projet : **AeroPulse** (anciennement FlightWise). Dataset : **NYC Flight 
 | D-11 | uv pour les dépendances Python | Tranchée | [0014](adr/0014-development-tooling.md) | T0.2 | NFR-09 |
 | D-12a | Région AWS : ~~`us-east-1`~~ → **`eu-north-1` (Stockholm)**, compte 176713589799 (décision du propriétaire, 2026-12-03) | Tranchée, **modifiée** ; coûts recalculés pour cette région (≈ 2,46 USD/mois hors Bedrock, [cost-estimate.md](../04-quality/cost-estimate.md) §11) | [0011](adr/0011-region-budget-cost-guardrails.md), [0021](adr/0021-region-eu-north-1.md) | T6.1 | — |
 | D-12b | Budget : 100 USD/mois max ; AWS Budgets à 50 %, 80 %, 100 % | Tranchée | [0011](adr/0011-region-budget-cost-guardrails.md) | T0.6, T0.8 | NFR-04 / AC-18 |
-| D-12c | Modèle Amazon Bedrock | **En attente de vérification** (disponibilité en `us-east-1`, Tool Calling, coût, français, fonctionnalités RAG) | [0012](adr/0012-bedrock-model-selection.md) | T8.1 | FR-19 / AC-14–AC-16 |
+| D-12c | Modèle Amazon Bedrock : **Amazon Nova Pro** (`eu.amazon.nova-pro-v1:0`, choix délégué par le propriétaire, vérifié le 2026-12-05 : accès, Tool Calling, 8/8 au banc, ≈ 0,0035 USD par question) | **Tranchée** (2026-12-05) | [0012](adr/0012-bedrock-model-selection.md) | T8.1 | FR-19 / AC-14–AC-16 |
 | D-13 | Rapports en Markdown ou JSON ; PDF hors périmètre initial | Tranchée | [0013](adr/0013-mvp-api-usage-scope.md) | T8.3 | FR-22 / AC-17 |
 | D-14 | Conserver `docs/ROADMAP.md` et `docs/PROGRESS.md` ; `03-project-management/roadmap.md` = vue par livrables ; ne pas dupliquer | Tranchée | — | T0.7 | — |
 | D-15 | RAG optionnel ; magasin vectoriel décidé à l'étape 9 après comparaison des coûts et solutions | Tranchée (choix du magasin différé) | [0001](adr/0001-hybrid-tool-calling-rag.md) | T9.2, T9.3 | FR-23 / AC-22 |
@@ -36,7 +36,7 @@ Nom du projet : **AeroPulse** (anciennement FlightWise). Dataset : **NYC Flight 
 | D-23 | **Architecture du déploiement AWS de test** : inférence dans la Lambda (aucun endpoint SageMaker), bundle S3 versionné et vérifié, pipeline SageMaker Prepare → Train → Evaluate (D-22 sur la validation) → Register (approbation manuelle) → promotion automatique ; préparation en SageMaker Processing au lieu d'un job Glue ; `/v1/stats` via DuckDB sur le Parquet copié depuis S3 | **Tranchée (approuvée le 2026-11-25)**, avec les hypothèses de coûts ; implémentée et testée en local, non déployée | [0018](adr/0018-aws-test-deployment-architecture.md) | T5.1–T5.5, T5.7, T6.1–T6.6, T7.2–T7.4 | FR-12, FR-13, FR-14, FR-15 / AC-09, AC-12, AC-19 |
 | D-24 | **Données sous licence non établie (Mostly Right)** : dépôt autorisé dans le bucket S3 **privé** du compte (usage, pas redistribution), risque résiduel accepté ; fichiers vol par vol jamais dans un emplacement public (`dist/`, `public/`, bucket du site, Git), servis derrière la clé d'API une fois le site déployé (option a) | **Tranchée (approuvée le 2026-11-25)** | [0020](adr/0020-licensed-data-private-storage.md) | T6.2, T6.3, T7.5 | FR-26, NFR-03 / AC-23 |
 
-Note : l'arbitrage a d'abord indiqué de ne pas figer région, modèle et budget (D-12), puis fourni la région et le budget. Le modèle Bedrock reste explicitement non choisi.
+Note : l'arbitrage a d'abord indiqué de ne pas figer région, modèle et budget (D-12), puis fourni la région et le budget. Le modèle Bedrock a été choisi le 2026-12-05 (ADR-0012), sur délégation du propriétaire.
 
 ## 2. Éléments encore bloqués
 

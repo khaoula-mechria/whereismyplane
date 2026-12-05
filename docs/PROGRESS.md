@@ -26,6 +26,27 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
 
 ## Fait
 
+- [x] 2026-12-05 (après-midi) — **Assistant Bedrock déployé** ([ADR-0012](05-decisions/adr/0012-bedrock-model-selection.md) acceptée ; choix délégué par le propriétaire : « le modèle le plus adapté parmi ceux accessibles ») :
+  - **Accès vérifié** en `eu-north-1` :
+    - Claude Haiku 5.5 : refusé pour ce compte ;
+    - Claude Haiku 4.5 et Sonnet 4.6 : bloqués tant que le formulaire de cas d'usage Anthropic n'est pas déposé ;
+    - Amazon Nova : accessible.
+  - **Banc de 8 questions** (orchestrateur réel, outils réels) :
+    - **Nova Pro : 8/8 réponses sourcées et justes** ;
+    - Nova 2 Lite : 5/8, avec une réponse fausse.
+    - **Choix : `eu.amazon.nova-pro-v1:0`**, profil de l'UE.
+  - **Coût** ([cost-estimate.md](04-quality/cost-estimate.md) §12) :
+    - 0,87 USD par million de jetons en entrée et 3,48 USD par million en sortie (Price List, 2026-12-05) ;
+    - environ 0,0035 USD par question, moins de 1 USD/mois pour la démo ;
+    - pire cas, si le lien est détourné : environ 7 USD/jour.
+  - **Corrections** (tests ajoutés, 281 tests Python OK) :
+    - Blocs `<thinking>` et balises `<response>` de Nova retirés avant le contrôle des chiffres.
+    - Réponse dans la langue de la question (le site est en anglais).
+    - **Outil `get_airline_delay_statistics` : sans compagnie, il classe toutes les compagnies**. Avant cette correction, l'assistant déployé avait répondu « Delta » à « Which airline has the most delays at JFK? », faute d'avoir interrogé JetBlue.
+  - **Déploiement** : `deploy.ps1 -BedrockModelId` ajouté. La Lambda `chat` et `POST /v1/chat` (1 requête/s) sont en ligne.
+  - **Test de fumée : 16/16**, dont `/v1/chat` sourcé. À chaud, l'assistant répond en 2 à 3 s : JetBlue 30,20 % à JFK, YX la plus ponctuelle à LaGuardia, 38,58 % pour le B6 2839. Premier appel à froid : 21 s.
+  - **Vidéo et captures du site refaites** avec l'assistant en direct. Les captures de la console datent d'avant l'ajout de la Lambda `chat`.
+
 - [x] 2026-12-05 — **Site 3D déployé et démo préparée** (demandes du propriétaire ; décisions de [ADR-0022](05-decisions/adr/0022-site-3d-deployment-demo-link.md), acceptée le 2026-12-05) :
   - **Décisions** :
     - D-04 modifiée : le site reste en TypeScript sans framework.
@@ -179,7 +200,8 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
    - **Vous** — répéter la démo avec le lien `uv run python scripts/aws/aeropulse_aws.py demo-link`, en fenêtre privée. Réveiller les Lambdas avec `smoke-test` 5 minutes avant.
    - **Après la soutenance** : changer la clé d'API (le lien a circulé), ou détruire l'environnement (`destroy.ps1`) ; contrôler les ressources avec `check-resources`.
    - **Vous** — activer le MFA de `dev`.
-   - À décider : budget calculé avant crédits (proposé) ; cause de l'écart bit à bit entre le modèle entraîné sur AWS et le modèle local.
+   - À décider : budget calculé avant crédits (proposé) ; cause de l'écart bit à bit entre le modèle entraîné sur AWS et le modèle local ; garder l'assistant en ligne après la soutenance (pire cas d'environ 7 USD/jour si le lien circule) ou redéployer sans `-BedrockModelId` ; déposer le formulaire Anthropic pour essayer Claude Haiku 4.5.
+   - Jeu d'évaluation complet de l'assistant (au moins 20 questions, IR-04, AC-14, AC-16) : à écrire.
 1. ~~**Vous — activer le compte AWS 176713589799.**~~ **Fait (constaté le 2026-12-01).**
    - Terminer l'inscription dans la console : moyen de paiement, vérification du téléphone, plan de support Basic.
    - Attendre l'e-mail d'activation.
@@ -227,7 +249,7 @@ Budget cible : 100 USD/mois, alertes AWS Budgets à 50 %, 80 %, 100 % et prévis
 - En `eu-north-1` : stacks `CDKToolkit`, `AeroPulse-Data`, `-ML`, `-Backend`, `-Frontend` et `-Monitoring`. Elles comprennent :
   - le bucket de données (environ 124 Mo, dont `site/` de 4,1 Mo, privé) ;
   - l'image ECR (environ 660 Mo par version) ;
-  - les Lambdas `predict`, `stats`, `promote` et le garde-fou ;
+  - les Lambdas `predict`, `stats`, `chat` (assistant Nova Pro), `promote` et le garde-fou ;
   - l'API REST avec sa clé ;
   - la distribution CloudFront https://d3b4x9aehmcz5i.cloudfront.net (site 3D, console de test sous `/console/index.html`) ;
   - le pipeline SageMaker (non exécuté depuis le redéploiement), 5 alarmes et un sujet SNS.

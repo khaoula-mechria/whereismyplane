@@ -15,7 +15,7 @@ import pytest
 from aeropulse.analytics.engine import Analytics
 from aeropulse.api import assistant_handler
 from aeropulse.assistant import grounding
-from aeropulse.assistant.orchestrator import TRUNCATED, WITHHELD, Assistant
+from aeropulse.assistant.orchestrator import NO_ANSWER, TRUNCATED, WITHHELD, Assistant, visible_text
 from aeropulse.features.serving import NotFoundError
 from aeropulse.tools import ToolError, ToolRegistry, build_registry
 from test_analytics import _flights
@@ -79,7 +79,6 @@ def test_statistics_tools_return_source_and_sample_size(registry: ToolRegistry) 
         ("get_airline_delay_statistics", {"airline": "AA", "sql": "SELECT 1"}),
         ("get_airline_delay_statistics", {"airline": "AA'; DROP TABLE flights;--"}),
         ("get_airline_delay_statistics", {"airline": "QQ"}),
-        ("get_airline_delay_statistics", {}),
         ("get_airport_delay_statistics", {"airport": "BOS"}),
         ("get_airport_delay_statistics", {"airport": "JFK", "year": "2024"}),
         ("get_airport_delay_statistics", {"airport": "JFK", "month": 13}),
@@ -191,6 +190,41 @@ def test_invented_numbers_are_withheld(registry: ToolRegistry) -> None:
     )
     result = Assistant(client, "m", registry).answer("Retards d'American ?")
     assert not result.grounded and result.answer == WITHHELD
+
+
+def test_airline_tool_without_airline_ranks_every_airline(registry: ToolRegistry) -> None:
+    """« Quelle compagnie a le plus de retards ? » : le modèle n'a plus à deviner les compagnies."""
+    out = registry.call("get_airline_delay_statistics", {}, [])
+    rates = [r["delay_rate"] for r in out["rows"] if r["sufficient"]]
+    assert len(out["rows"]) >= 2 and rates == sorted(rates, reverse=True)
+    assert "ranking" in out
+    insufficient = [i for i, r in enumerate(out["rows"]) if not r["sufficient"]]
+    assert all(i >= len(rates) for i in insufficient)  # échantillons insuffisants en dernier
+
+
+def test_response_tags_are_removed(registry: ToolRegistry) -> None:
+    result = Assistant(FakeClient([final("<response>No numbers here.</response>")]), "m", registry)
+    assert result.answer("?").answer == "No numbers here."
+
+
+def test_thinking_blocks_are_removed_before_the_number_check(registry: ToolRegistry) -> None:
+    """Amazon Nova écrit son raisonnement entre <thinking>…</thinking> (constaté le 2026-12-05)."""
+    client = FakeClient(
+        [
+            tool_use("get_airline_delay_statistics", {"airline": "AA"}),
+            final("<thinking>Je pense à 37 % puis je vérifie.</thinking> AA : 25 % de retards."),
+        ]
+    )
+    result = Assistant(client, "m", registry).answer("Retards d'American ?")
+    assert result.grounded and result.answer == "AA : 25 % de retards."
+    assert "<thinking>" not in result.answer
+
+
+def test_answer_made_only_of_thinking_gives_a_neutral_reply(registry: ToolRegistry) -> None:
+    for text in ("<thinking>I need the flight number.</thinking>", "<thinking>cut off at 12"):
+        result = Assistant(FakeClient([final(text)]), "m", registry).answer("Will it be late?")
+        assert result.answer == NO_ANSWER and result.grounded
+    assert visible_text("A <THINKING>x</THINKING> B") == "A   B"  # casse ignorée
 
 
 def test_answer_without_any_tool_cannot_contain_numbers(registry: ToolRegistry) -> None:

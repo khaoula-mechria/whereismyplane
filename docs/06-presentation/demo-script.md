@@ -34,7 +34,7 @@ Démo du site 3D déployé sur AWS (CloudFront + API Gateway + Lambda, `eu-north
 | | | Placer l'horloge vers 18:00 ; choisir `B6 2839` (20:00, vers BQN) | « Risque **moyen, environ 39 %**. L'écran du cockpit affiche le vol choisi. Ce vol est réellement parti avec **85 minutes** de retard. » |
 | 3:00–4:00 | **Airports** (cabine) | Choisir JFK | « JFK sur toute la période : **317 069 vols, 21 % en retard** de plus de 15 minutes. Les retards montent au fil de la journée, jusqu'à environ **un tiers des vols** le soir. » |
 | | | Cliquer sur **JetBlue**, puis sur un vol | « JetBlue est la compagnie la plus en retard à JFK : **30 %** de 97 932 vols. Chaque vol a sa fiche, avec le même bouton de recalcul. » |
-| 4:00–4:40 | **Assistant** (office avant) | Cliquer sur *Why are evening flights more delayed?* | « Les réponses citent leur source et leurs chiffres sont calculés sur nos données : **9 %** de vols en retard vers 5 h contre **34 %** vers 22 h. L'assistant en langage libre (Bedrock) est prêt dans le code, mais pas activé : le modèle n'est pas encore choisi. Le site le dit au lieu d'inventer une réponse. » |
+| 4:00–4:40 | **Assistant** (office avant) | Taper : *Which airline has the most delays at JFK?* (environ 4 s) | « L'assistant est un LLM, **Amazon Nova Pro** sur Bedrock. Il n'a **aucun accès SQL** : il appelle des outils nommés, ici les statistiques par compagnie, puis cite la source et la période. **JetBlue, environ 30 %** : le même chiffre que le tableau de bord. Toute réponse qui contiendrait un chiffre absent des résultats des outils serait retenue. » |
 | 4:40–5:00 | ⓘ **About** | Ouvrir ⓘ | « Les bandes de risque sont vérifiées : sur la validation, **12 %**, **29 %** et **51 %** des vols Low, Medium et High sont réellement partis en retard. C'est un **indicateur de risque**, pas une certitude vol par vol. » |
 
 ## Si quelque chose casse
@@ -44,6 +44,7 @@ Démo du site 3D déployé sur AWS (CloudFront + API Gateway + Lambda, `eu-north
 | « These figures need an API key » | Le lien de démo n'a pas été utilisé, ou l'onglet a été fermé. Rouvrir le lien `demo-link` dans le même onglet. |
 | **Recompute** affiche « took too long » | Démarrage à froid de la Lambda : recliquer. Dire « la fonction se réveille, c'est du serverless ». |
 | La vue 3D ne s'affiche pas ou est lente | ⚙ → *Turn off the 3D view* : toutes les pages fonctionnent sans 3D. |
+| L'assistant ne répond pas ou dépasse le délai | Cliquer sur une question suggérée : la réponse préparée s'affiche. Dire « l'assistant est limité à 1 requête par seconde ». |
 | Le site ne répond pas du tout | **Plan B** : captures de la veille ; ou en local, `npm run dev` dans `frontend/app`. Les données viennent alors de `data/site/`, mais **Recompute** n'est pas disponible. |
 | Question sur une autre date ou un vol futur | « Le modèle est évalué sur des données historiques. Ce n'est pas un service en temps réel, et le site ne l'affirme jamais. » |
 

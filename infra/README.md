@@ -58,10 +58,10 @@ La première requête après un déploiement peut renvoyer 504 (démarrage à fr
 
 ## Activer l'assistant (version de test, optionnel)
 
-Le modèle Bedrock **n'est pas choisi** (ADR-0012) : vérifier d'abord sa disponibilité dans `eu-north-1` (directement ou par un profil `eu.`), l'appel d'outils et le français (T8.1), puis activer l'accès au modèle dans la console Bedrock. Ensuite :
+Modèle **choisi le 2026-12-05** : **Amazon Nova Pro**, profil `eu.amazon.nova-pro-v1:0` (ADR-0012 : accès vérifié, 8/8 réponses sourcées au banc, environ 0,0035 USD par question, [cost-estimate.md](../docs/04-quality/cost-estimate.md) §12). Le plus simple est `deploy.ps1 -BedrockModelId eu.amazon.nova-pro-v1:0`, ou directement :
 
 ```powershell
-npx --yes aws-cdk@2.1147.0 deploy AeroPulse-Backend AeroPulse-Monitoring -c budget_email="<adresse>" -c bedrock_model_id="<identifiant du modèle>"
+npx --yes aws-cdk@2.1147.0 deploy AeroPulse-Backend AeroPulse-Monitoring -c budget_email="<adresse>" -c bedrock_model_id="eu.amazon.nova-pro-v1:0"
 ```
 
 Ce que cela ajoute : une Lambda `chat` (même image), `POST /v1/chat` limitée à 1 requête/s (rafale 2), le droit `bedrock:InvokeModel` sur **ce modèle seulement**, une alarme d'erreurs. L'orchestrateur borne la boucle d'outils (4 tours), les jetons de sortie (800) et la durée (24 s) ; il **retire toute réponse contenant un chiffre absent des résultats des outils** (`grounded: false`). Sans `bedrock_model_id`, rien de tout cela n'est synthétisé. Coût : à chiffrer selon le modèle retenu (voir [cost-estimate.md](../docs/04-quality/cost-estimate.md)).

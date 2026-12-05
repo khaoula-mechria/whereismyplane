@@ -13,18 +13,22 @@ from aeropulse.analytics.engine import Analytics
 from aeropulse.tools.schemas import AIRPORT, MONTH, YEAR, ToolError, ToolSpec
 
 ROW_LIMIT = 10
+# Classement de toutes les compagnies (une vingtaine au plus dans les données) : limite plus large.
+RANKING_LIMIT = 40
 
 AIRLINE = ToolSpec(
     name="get_airline_delay_statistics",
     description="Taux de retard (> 15 min) et taille d'échantillon d'une compagnie, "
-    "optionnellement à un aéroport et sur une année ou un mois.",
+    "optionnellement à un aéroport et sur une année ou un mois. SANS compagnie : toutes les "
+    "compagnies (de l'aéroport si indiqué), classées du taux de retard le plus élevé au plus "
+    "faible ; à utiliser pour « quelle compagnie a le plus (ou le moins) de retards ».",
     properties={
         "airline": {"type": "string", "description": "Code compagnie IATA, par exemple AA"},
         "airport": AIRPORT,
         "year": YEAR,
         "month": MONTH,
     },
-    required=("airline",),
+    required=(),
 )
 AIRPORT_SPEC = ToolSpec(
     name="get_airport_delay_statistics",
@@ -54,9 +58,11 @@ def _period(args: dict[str, Any]) -> dict[str, Any]:
     return {k: args[k] for k in ("year", "month") if k in args}
 
 
-def _query(analytics: Analytics, dimension: str, filters: dict[str, object]) -> dict[str, Any]:
+def _query(
+    analytics: Analytics, dimension: str, filters: dict[str, object], limit: int = ROW_LIMIT
+) -> dict[str, Any]:
     try:
-        return analytics.statistics(dimension, filters, ROW_LIMIT)
+        return analytics.statistics(dimension, filters, limit)
     except queries.InvalidParameterError as exc:
         raise ToolError(str(exc)) from exc
 
@@ -73,10 +79,21 @@ def _package(result: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
 
 
 def airline_statistics(analytics: Analytics, args: dict[str, Any]) -> dict[str, Any]:
-    filters: dict[str, object] = {"carrier": args["airline"], **_period(args)}
+    filters: dict[str, object] = dict(_period(args))
     if "airport" in args:
         filters["origin"] = args["airport"]
-    return _package(_query(analytics, "carrier", filters), args)
+    if "airline" in args:
+        filters["carrier"] = args["airline"]
+        return _package(_query(analytics, "carrier", filters), args)
+    # Classement : toutes les compagnies, taux le plus élevé d'abord ; échantillons < 30 à la fin.
+    out = _package(_query(analytics, "carrier", filters, RANKING_LIMIT), args)
+    out["rows"] = sorted(
+        out["rows"], key=lambda r: (not r["sufficient"], -(r["delay_rate"] or 0.0))
+    )
+    out["ranking"] = (
+        "compagnies classées par delay_rate décroissant (la première est la plus en retard)"
+    )
+    return out
 
 
 def airport_statistics(analytics: Analytics, args: dict[str, Any]) -> dict[str, Any]:

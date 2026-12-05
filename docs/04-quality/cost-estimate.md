@@ -179,3 +179,34 @@ Source : mêmes fichiers publics AWS Price List, région `eu-north-1` (`pricing.
 | **Sous-total hors Bedrock** | **2,44** | **≈ 2,42 (CPU) à 3,49 (GPU) + ECR (≤ 0,22 par version)** | |
 
 Conclusion : le passage à Stockholm ne change presque rien. On reste entre 2,4 et 3,5 USD/mois hors Bedrock, selon que l'entraînement tourne sur CPU ou sur GPU, avec une image conservée, soit loin des 100 USD. **La condition de coûts d'ADR-0021 est remplie.** Bedrock n'est pas chiffré pour `eu-north-1` : le modèle n'est pas choisi (ADR-0012). Ces chiffres seront remplacés par la facture réelle après le premier mois.
+
+## 12. Assistant Bedrock : Amazon Nova Pro en `eu-north-1` (ADR-0012, 2026-12-05)
+
+**Tarifs relevés** le 2026-12-05 dans l'API AWS Price List (`AmazonBedrock`, `regionCode = eu-north-1`, niveau standard à la demande) :
+
+| Usage | Tarif |
+|---|---|
+| `EUN1-NovaPro-input-tokens` | **0,00087 USD / 1 000 jetons** (0,87 USD / million) |
+| `EUN1-NovaPro-output-tokens` | **0,00348 USD / 1 000 jetons** (3,48 USD / million) |
+
+**Consommation mesurée** le 2026-12-05 sur le banc de 8 questions (orchestrateur réel, outils réels) :
+- par question : 3 395 jetons d'entrée et 164 de sortie en moyenne, au plus 4 798 en entrée ;
+- 1 à 2 appels au modèle par question ;
+- l'entrée domine : prompt système, définitions des 7 outils et résultats des outils.
+
+| Scénario | Questions | Coût Bedrock |
+|---|---|---|
+| Coût moyen d'une question | 1 | 3 395 × 0,87 / 10⁶ + 164 × 3,48 / 10⁶ ≈ **0,0035 USD** (au plus ≈ 0,0050) |
+| Répétitions et démo du mois | 200 | ≈ **0,70 USD/mois** |
+| Usage de test soutenu | 2 000 | ≈ 7 USD/mois |
+| **Pire cas : lien de démo détourné**, quota quotidien de l'API (2 000 requêtes, toutes routes) entièrement consommé par `/v1/chat` | 2 000 par jour | ≈ **7 USD/jour**, soit environ 210 USD/mois si cela dure tout un mois |
+
+Conclusion : l'usage prévu (démo et tests) reste **sous 1 USD/mois**, ce qui est compatible avec le budget de 100 USD/mois. Le pire cas dépasse le budget seulement s'il dure plus de deux semaines. Les garde-fous sont les suivants :
+- `/v1/chat` limité à 1 requête/s et le quota de 2 000 requêtes/jour par clé ;
+- alertes du budget à 50, 80 et 100 USD ;
+- clé à changer après la démo (ADR-0022) ;
+- destruction de l'environnement après la soutenance.
+
+À décider si l'environnement doit rester en ligne : abaisser le quota quotidien (`DAILY_QUOTA`), ou retirer l'assistant (redéployer sans `-BedrockModelId`).
+
+Non retenus : **Claude Haiku 4.5 et Sonnet 4.6**, inaccessibles tant que le formulaire de cas d'usage Anthropic n'est pas déposé pour le compte (constaté le 2026-12-05), et Claude Haiku 5.5, « not available for this account ». **Nova 2 Lite**, moins cher, a donné 5 réponses sourcées sur 8 et une réponse fausse (Delta au lieu de JetBlue).

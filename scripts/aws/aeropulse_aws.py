@@ -337,8 +337,12 @@ def sample_requests(serving_dir: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     return {"flight_id": flight_id}, manual
 
 
+CHAT_SMOKE_QUESTION = "Which airline has the most delays at JFK?"
+
+
 def cmd_smoke_test(args: argparse.Namespace) -> int:
-    api = stack_outputs(STACKS["backend"])["ApiUrl"].rstrip("/")
+    backend = stack_outputs(STACKS["backend"])
+    api = backend["ApiUrl"].rstrip("/")
     site = stack_outputs(STACKS["frontend"])["SiteUrl"].rstrip("/")
     key = api_key_value()
     replay, manual = sample_requests(args.serving_dir)
@@ -372,14 +376,25 @@ def cmd_smoke_test(args: argparse.Namespace) -> int:
             200,
         ),
     ]
+    if "ChatFunctionName" in backend:  # assistant déployé (-c bedrock_model_id=..., ADR-0012)
+        checks.append(
+            (
+                "POST /v1/chat (Bedrock)",
+                lambda: http("POST", f"{site}/v1/chat", key, {"message": CHAT_SMOKE_QUESTION}),
+                200,
+            )
+        )
     failures = 0
     for name, call, expected in checks:
         start = time.perf_counter()
         status, body = call()
         ms = (time.perf_counter() - start) * 1000
         ok = status == expected
-        failures += not ok
         detail = ""
+        if isinstance(body, dict) and "grounded" in body:  # réponse de l'assistant
+            ok = ok and body["grounded"] is True and not body.get("truncated")
+            detail = f" grounded={body['grounded']} outils={body.get('tool_calls')}"
+        failures += not ok
         if isinstance(body, dict) and "delay_probability" in body:
             detail = f" p={body['delay_probability']} modèle={body['model_versions']}"
             if name.endswith("(vol du site)"):
