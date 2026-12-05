@@ -27,6 +27,16 @@ export interface ChatResponse {
   grounded: boolean;
 }
 
+/** Réponse de `POST /v1/predict` (src/aeropulse/api/predict_service.py), champs utilisés. */
+export interface PredictResponse {
+  mode: "manual" | "replay";
+  delay_probability: number;
+  is_delayed_predicted: boolean;
+  threshold: number;
+  model_versions: { classification: string; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
 export function isDocumentSource(source: ChatSource): source is DocumentSource {
   return typeof source["path"] === "string" && typeof source["text"] === "string";
 }

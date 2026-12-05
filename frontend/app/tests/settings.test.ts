@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidBaseUrlError, KEY_STORAGE, PREFS_STORAGE, SettingsStore, normalizeBaseUrl } from "../src/api/settings";
+import { InvalidBaseUrlError, KEY_STORAGE, PREFS_STORAGE, SettingsStore, isDemoHash, keyFromHash, normalizeBaseUrl } from "../src/api/settings";
 
 class MemoryStorage implements Storage {
   private data = new Map<string, string>();
@@ -95,5 +95,20 @@ describe("stockage des réglages", () => {
     store.subscribe((s) => seen.push(s.disable3d));
     store.update({ disable3d: true });
     expect(seen).toEqual([true]);
+  });
+});
+
+describe("lien de démo #key=<clé> (ADR-0022)", () => {
+  it("lit une clé de lettres et de chiffres, rien d'autre", () => {
+    expect(keyFromHash("#key=AbCdEf0123456789XyZ0123")).toBe("AbCdEf0123456789XyZ0123");
+    expect(keyFromHash("#/home")).toBeNull();
+    expect(keyFromHash("#key=short")).toBeNull();
+    expect(keyFromHash("#key=abc<script>0123456789012345")).toBeNull();
+    expect(keyFromHash("#key=AbCdEf0123456789XyZ0123&x=1")).toBeNull();
+  });
+
+  it("toute ancre #key=… est à effacer, même mal formée", () => {
+    expect(isDemoHash("#key=short")).toBe(true);
+    expect(isDemoHash("#/airports/JFK")).toBe(false);
   });
 });

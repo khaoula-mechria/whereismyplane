@@ -1,6 +1,6 @@
 # ADR-0014 — Outillage de développement : uv, React + Vite
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée ; **D-04 modifiée par [ADR-0022](0022-site-3d-deployment-demo-link.md)** (2026-12-05) : le site 3D reste en Vite + TypeScript sans framework, sans React
 - **Date** : 2026-11-05
 - **Décisions couvertes** : D-04, D-11 (et D-03 : voir [ADR-0006](0006-cdk-infrastructure-as-code.md))
 

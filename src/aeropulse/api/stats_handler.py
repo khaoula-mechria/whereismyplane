@@ -1,4 +1,5 @@
-"""Routes de statistiques : ``GET /v1/meta`` et ``GET /v1/stats/{dimension}`` (T7.2).
+"""Routes de statistiques : ``GET /v1/meta``, ``GET /v1/stats/{dimension}`` (T7.2) et données du
+site 3D ``GET /v1/site/{file}`` (fichiers exportés, derrière la clé : ``site_data``, ADR-0022).
 
 Réutilise le moteur analytique testé (``analytics.engine.Analytics`` : DuckDB en lecture seule,
 requêtes prédéfinies, listes blanches, limite plafonnée, seuil de 30 vols). Sur AWS, le Parquet
@@ -20,6 +21,7 @@ from typing import Any
 from aeropulse import config
 from aeropulse.analytics import queries
 from aeropulse.analytics.engine import SOURCE, Analytics
+from aeropulse.api import site_data
 from aeropulse.mlops.store import BundleUnavailableError, PrefixSync
 
 HEADERS = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"}
@@ -95,12 +97,18 @@ def meta(engine: Analytics) -> dict[str, Any]:
 
 
 def handler(
-    event: dict[str, Any], context: Any = None, engine: Analytics | None = None
+    event: dict[str, Any],
+    context: Any = None,
+    engine: Analytics | None = None,
+    site_store: site_data.SiteDataStore | None = None,
 ) -> dict[str, Any]:
     try:
         if event.get("httpMethod") not in (None, "GET"):
             return _error(405, "method_not_allowed", "méthode non autorisée", event)
         resource = str(event.get("resource") or event.get("path") or "")
+        if "/site/" in resource:
+            name = (event.get("pathParameters") or {}).get("file")
+            return site_data.response(site_store or site_data.get_store(), name)
         if resource.endswith("/meta"):
             return _response(200, meta(engine or get_engine()))
         if "/stats/" in resource:
@@ -109,6 +117,10 @@ def handler(
             result = (engine or get_engine()).statistics(str(dimension), filters, limit)
             return _response(200, result)
         return _error(404, "not_found", "route inconnue", event)
+    except site_data.UnknownSiteFileError:
+        return _error(404, "not_found", "fichier inconnu", event)
+    except site_data.SiteDataUnavailableError:
+        return _error(503, "data_unavailable", "données indisponibles", event)
     except queries.InvalidParameterError as exc:
         return _error(400, "invalid_parameter", str(exc), event)
     except BundleUnavailableError:

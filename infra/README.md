@@ -8,21 +8,21 @@ poste local ──upload──▶ S3 raw/ ──▶ SageMaker Pipeline : Prepare
                                          ▼                                                       │
                           S3 processed/flights/ (Glue + Athena)                      EventBridge « Approved »
                                          │                                                       ▼
-CloudFront ─┬─ /          ─▶ S3 (console de test)                     Lambda Promote ─▶ S3 releases/current.json
+CloudFront ─┬─ /          ─▶ S3 (site 3D ; /console/ : console de test)  Lambda Promote ─▶ S3 releases/current.json
             └─ /v1/*      ─▶ API Gateway (clé + quota) ─▶ Lambda predict  ◀── bundle vérifié (SHA-256) ──┘
-                                                       └▶ Lambda stats   ◀── processed/flights/
+                                                       └▶ Lambda stats   ◀── processed/flights/, site/ (privé)
 ```
 
 | Stack | Contenu |
 |---|---|
 | `AeroPulse-Data` | Bucket privé (raw, processed, runs, releases, athena-results), base et table Glue (projection de partitions), workgroup Athena plafonné à 1 Go/requête, 3 requêtes nommées |
 | `AeroPulse-ML` | Image d'exécution (ECR), rôle SageMaker, groupe de modèles, pipeline `aeropulse-training`, promotion sur approbation |
-| `AeroPulse-Backend` | Lambdas `predict` et `stats` (même image), API REST `/v1/{health,predict,meta,stats/{dimension}}`, clé d'API, 5 req/s, 2 000 req/jour ; **option** : Lambda `chat` et `POST /v1/chat` (assistant, 1 req/s) si un modèle Bedrock est fourni |
-| `AeroPulse-Frontend` | Console de test (S3 privé + CloudFront), relais `/v1/*`, CSP stricte |
+| `AeroPulse-Backend` | Lambdas `predict` et `stats` (même image), API REST `/v1/{health,predict,meta,stats/{dimension},site/{file}}`, clé d'API, 5 req/s, 2 000 req/jour ; **option** : Lambda `chat` et `POST /v1/chat` (assistant, 1 req/s) si un modèle Bedrock est fourni |
+| `AeroPulse-Frontend` | Site 3D à la racine (build de `frontend/app`) et console de test sous `/console/` (S3 privé + CloudFront), relais `/v1/*`, CSP stricte ; aucune donnée dans ce bucket (ADR-0022) |
 | `AeroPulse-Monitoring` | Sujet SNS d'alertes, 5 alarmes, contrôle quotidien des endpoints |
 | `AeroPulse-Budget` | Budget 100 USD/mois (50/80/100 % + prévision). **Seule stack en `us-east-1`** : CloudFormation ne propose pas `AWS::Budgets::Budget` en `eu-north-1`. Synthétiseur historique : pas d'actif, pas de `cdk bootstrap` dans cette région |
 
-Non déployé par défaut : l'assistant `/v1/chat` (version de test, voir ci-dessous). Non construits : RAG (D-15), frontend React (T7.5–T7.7), suivi de dérive (FR-25).
+Non déployé par défaut : l'assistant `/v1/chat` (version de test, voir ci-dessous). Non construits : RAG (D-15), suivi de dérive (FR-25).
 
 ## Prérequis (une fois)
 
@@ -37,7 +37,7 @@ Non déployé par défaut : l'assistant `/v1/chat` (version de test, voir ci-des
    La session `aws login` expire : relancer `aws login --profile aeropulse-dev` puis `$env:AWS_PROFILE = "aeropulse-deploy"`. Si le navigateur par défaut est déjà connecté à un autre compte AWS, il valide la connexion avec ce compte (la CLI propose alors d'écraser le profil : répondre non) ; ouvrir le lien affiché dans une fenêtre privée, après avoir lancé la commande avec `$env:BROWSER = "true"` (Git Bash : `BROWSER=true aws login …`) pour empêcher l'ouverture automatique. Ne jamais mettre de clé dans le dépôt. Un compte dont l'inscription n'est pas terminée répond `NotSignedUp` (S3) ou `SubscriptionRequired` (autres services).
 2. **Docker Desktop démarré** (construction de l'image linux/amd64, environ 2 Go).
 3. Node.js ≥ 20 (`npx` télécharge la CLI CDK épinglée `aws-cdk@2.1147.0`, compatible avec `aws-cdk-lib` 2.275.0 de `pyproject.toml`).
-4. Données locales présentes : `data/raw/`, `data/processed/flights/`, `data/ml/release/`, `data/serving/` (non versionnées).
+4. Données locales présentes : `data/raw/`, `data/processed/flights/`, `data/ml/release/`, `data/serving/`, `data/site/` (`scripts/export_site_data.py`) ; non versionnées.
 5. AWS CLI récente (2.42.2 installée le 2026-11-25) ; les scripts utilisent boto3, la CLI ne sert qu'à se connecter et aux contrôles manuels.
 
 ## Déployer
@@ -46,12 +46,13 @@ Non déployé par défaut : l'assistant `/v1/chat` (version de test, voir ci-des
 .\scripts\aws\deploy.ps1 -BudgetEmail "<adresse 1>", "<adresse 2>"
 ```
 
-Une ou plusieurs adresses (10 au plus) : chacune reçoit les alertes de budget et un abonnement SNS aux alarmes. Elles ne sont jamais écrites dans le dépôt. Le script enchaîne : contrôles locaux (ruff, mypy, pytest, scan de secrets) → contexte d'image → `cdk bootstrap` (région du profil seulement) → `cdk deploy --all` (confirmation demandée pour les changements IAM) → dépôt des données et du modèle local validé (`clf-f25ebbd328c5`) → test de fumée. Ensuite :
+Une ou plusieurs adresses (10 au plus) : chacune reçoit les alertes de budget et un abonnement SNS aux alarmes. Elles ne sont jamais écrites dans le dépôt. Le script enchaîne : contrôles locaux (ruff, mypy, pytest, scan de secrets) → contexte d'image et build du site 3D (`npm ci`, `npm run build` dans `frontend/app`) → `cdk bootstrap` (région du profil seulement) → `cdk deploy --all` (confirmation demandée pour les changements IAM) → dépôt des données (dont `data/site/` sous le préfixe privé `site/`) et du modèle local validé (`clf-f25ebbd328c5`) → test de fumée. Ensuite :
 
 - **confirmer l'abonnement SNS** reçu par e-mail, à chaque adresse (sinon aucune alarme n'y arrive) ;
 - **vérifier chaque adresse du budget** : depuis le 30 septembre 2026, AWS Budgets n'envoie rien à un nouveau destinataire tant qu'il n'a pas vérifié son adresse (e-mail d'AWS). Changer les adresses du budget ne passe pas par une simple mise à jour (CloudFormation tente un remplacement, refusé avec `AlreadyExists`) : `cdk destroy AeroPulse-Budget --exclusively`, puis `cdk deploy AeroPulse-Budget --exclusively` avec les nouvelles adresses ;
 - clé d'API : `uv run python scripts/aws/aeropulse_aws.py api-key` ;
-- console : URL `SiteUrl` affichée par le test de fumée.
+- **lien de démo** du site 3D (clé dans l'ancre, secret, à ne pas publier ; changer la clé après la démo) : `uv run python scripts/aws/aeropulse_aws.py demo-link`. Script de démo : [docs/06-presentation/demo-script.md](../docs/06-presentation/demo-script.md) ;
+- site : URL `SiteUrl` ; console de test : `ConsoleUrl` (`/console/index.html`).
 
 La première requête après un déploiement peut renvoyer 504 (démarrage à froid de l'image de 2 Go au-delà des 29 s d'API Gateway) ; la suivante répond normalement.
 

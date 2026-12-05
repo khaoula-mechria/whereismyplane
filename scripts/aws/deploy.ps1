@@ -5,10 +5,12 @@
 .DESCRIPTION
   1. Préalables : identifiants AWS valides, Docker démarré, Node.js présent.
   2. Contrôles locaux : ruff, mypy, pytest (dont tests de non-fuite), scan de secrets.
-  3. Contexte de l'image d'exécution (scripts/build_lambda_context.py).
+  3. Contexte de l'image d'exécution (scripts/build_lambda_context.py) et build du site 3D
+     (frontend/app : npm ci, npm run build ; aucune donnée dans le build, D-24).
   4. cdk bootstrap (idempotent) puis cdk deploy --all (l'image est construite et poussée).
-  5. Données : raw/ (pour le pipeline), processed/ (pour /v1/stats), bundle du modèle local.
-  6. Test de fumée des routes déployées.
+  5. Données : raw/ (pour le pipeline), processed/ (pour /v1/stats), site/ (pour /v1/site,
+     export de scripts/export_site_data.py), bundle du modèle local.
+  6. Test de fumée des routes déployées et du site.
   Option -RunPipeline : lance aussi une exécution du pipeline SageMaker (quelques centimes).
 
   Coût : voir docs/04-quality/cost-estimate.md. Aucun endpoint SageMaker n'est créé.
@@ -56,17 +58,20 @@ if (-not $SkipChecks) {
 }
 
 Invoke-Step "Contexte de l'image" { uv run python scripts/build_lambda_context.py }
+Invoke-Step "Site 3D : dépendances" { npm ci --prefix frontend/app }
+Invoke-Step "Site 3D : build (types vérifiés)" { npm run build --prefix frontend/app }
 Invoke-Step "CDK bootstrap aws://$account/$region" {
     npx --yes $Cdk bootstrap "aws://$account/$region" -c "budget_email=$Emails"
 }
 # --require-approval broadening : CDK demande confirmation pour tout élargissement IAM.
-Invoke-Step "CDK deploy (5 stacks)" {
+Invoke-Step "CDK deploy (6 stacks)" {
     npx --yes $Cdk deploy --all --require-approval broadening -c "budget_email=$Emails" `
         --outputs-file cdk.out/outputs.json
 }
 
 Invoke-Step "Données brutes -> raw/" { uv run python $Ops upload-raw }
 Invoke-Step "Parquet préparé -> processed/flights/" { uv run python $Ops upload-processed }
+Invoke-Step "Données du site 3D -> site/ (bucket privé)" { uv run python $Ops upload-site-data }
 Invoke-Step "Bundle du modèle local -> releases/" { uv run python $Ops publish-local-bundle }
 Invoke-Step "Test de fumée" { uv run python $Ops smoke-test }
 
@@ -77,4 +82,5 @@ if ($RunPipeline) {
 
 Write-Host "`nDéployé. Chaque adresse doit confirmer l'abonnement SNS reçu par e-mail (alertes)." -ForegroundColor Green
 Write-Host "Clé d'API : uv run python $Ops api-key"
+Write-Host "Lien de démo du site 3D (secret) : uv run python $Ops demo-link"
 Write-Host "Ressources facturables : uv run python $Ops check-resources"

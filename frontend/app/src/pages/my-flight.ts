@@ -12,7 +12,7 @@ import { routeHash } from "../router";
 import type { Route } from "../router";
 import { bandPill } from "../ui/charts";
 import { byId, h, icon } from "../ui/dom";
-import { reasonsBlock, riskBlock, weatherBlock } from "../ui/flight";
+import { liveBlock, reasonsBlock, riskBlock, weatherBlock } from "../ui/flight";
 import { actualOutcome, formatDate } from "../ui/format";
 
 export function createMyFlightPage(ctx: AppContext): Page {
@@ -99,6 +99,7 @@ export function createMyFlightPage(ctx: AppContext): Page {
       h("div", { class: "pass-tear", "aria-hidden": "true" }),
       h("div", { class: "pass-body" }, [
         riskBlock(f, context),
+        liveBlock(f, ctx.live),
         reasonsBlock(f),
         weatherBlock(f, airport),
         h("details", { class: "pass-actual" }, [

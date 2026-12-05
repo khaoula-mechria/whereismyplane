@@ -12,6 +12,7 @@ const FRIENDLY: Record<string, string> = {
   method_not_allowed: "Method not allowed",
   internal_error: "Something went wrong on the server",
   unreachable: "The API could not be reached",
+  not_deployed: "This feature is not switched on in this deployment",
 };
 
 export class ApiError extends Error {

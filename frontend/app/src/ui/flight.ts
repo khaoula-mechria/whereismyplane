@@ -1,6 +1,8 @@
 // Fiche d'un vol : résultat réel, risque estimé à T-2h (mots, %, jauge), trois raisons, météo
 // utilisée. Partagée par les pages Airports (tout est connu) et Departures (selon l'horloge).
 
+import { formatLivePct, liveErrorText, sameEstimate } from "../api/live";
+import type { LiveCheck, LiveResult } from "../api/live";
 import type { BoardState } from "../data/board";
 import type { BandCheck, FlightRecord } from "../data/types";
 import { bandPill, riskGauge } from "./charts";
@@ -19,6 +21,8 @@ export interface FlightContext {
   /** Heure (HH:MM) à laquelle le risque devient disponible, pour l'état `early`. */
   riskAt?: string;
   onJump?: () => void;
+  /** Vérification en direct par l'API (`POST /v1/predict`) ; absente = pas de bloc. */
+  live?: LiveCheck;
 }
 
 export const REASONS_NOTE = "Reasons show what influenced the model, not the official cause.";
@@ -54,6 +58,54 @@ export function riskBlock(f: FlightRecord, ctx: FlightContext): HTMLElement {
         })
       : null,
   ]);
+}
+
+function liveResult(f: FlightRecord, r: LiveResult): HTMLElement {
+  const same = sameEstimate(r.probability, f.risk);
+  return h("div", { class: "live-result" }, [
+    h("p", { class: "risk-line" }, [
+      h("strong", { class: "risk-pct", text: formatLivePct(r.probability) }),
+      h("span", { class: "muted", text: `computed now by the API in ${r.ms} ms` }),
+    ]),
+    h("p", { class: `outcome outcome-${same ? "ok" : "info"}` }, [
+      icon(same ? "ok" : "info"),
+      h("span", { text: same ? "Same as the estimate above." : "Differs from the estimate above: the API serves another model version." }),
+    ]),
+    h("p", { class: "fine", text: `Model ${r.model}` }),
+  ]);
+}
+
+/** Bloc « Live check » : l'API recalcule le risque de ce vol, à la demande (bouton). */
+export function liveBlock(f: FlightRecord, live: LiveCheck): HTMLElement {
+  const block = h("section", { class: "flight-block live-check", "aria-labelledby": `live-${f.id}` }, [
+    h("h3", { id: `live-${f.id}`, text: "Live check" }),
+  ]);
+  if (!live.available()) {
+    block.append(h("p", { class: "fine", text: "Add the API key in ⚙ Settings to have the AeroPulse API recompute this estimate now." }));
+    return block;
+  }
+  const out = h("div", { role: "status" });
+  const cached = live.cached(f.id);
+  if (cached) out.append(liveResult(f, cached));
+  const btn = h("button", { type: "button", class: "btn small", text: cached ? "Recompute again" : "Recompute with the API" });
+  btn.addEventListener("click", () => {
+    btn.disabled = true;
+    out.replaceChildren(h("p", { class: "muted", text: "Asking the AeroPulse API…" }));
+    live
+      .run(f.id)
+      .then(
+        (r) => {
+          out.replaceChildren(liveResult(f, r));
+          btn.textContent = "Recompute again";
+        },
+        (err: unknown) => out.replaceChildren(h("p", { class: "msg-error" }, [icon("error"), h("span", { text: liveErrorText(err) })])),
+      )
+      .finally(() => {
+        btn.disabled = false;
+      });
+  });
+  block.append(h("p", { class: "fine", text: "The model runs again on AWS with the same inputs, known 2 hours before departure." }), btn, out);
+  return block;
 }
 
 export function reasonsBlock(f: FlightRecord): HTMLElement {
@@ -119,7 +171,9 @@ export function flightDetails(f: FlightRecord, context: FlightContext): HTMLElem
     root.append(box);
     return root;
   }
-  root.append(riskBlock(f, context), reasonsBlock(f), weatherBlock(f, context.airport));
+  root.append(riskBlock(f, context));
+  if (context.live) root.append(liveBlock(f, context.live));
+  root.append(reasonsBlock(f), weatherBlock(f, context.airport));
   if (context.state === "estimated") {
     root.append(h("p", { class: "fine", text: "The actual result appears once the flight has left." }));
   }

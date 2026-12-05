@@ -49,7 +49,8 @@ class Settings:
     budget_usd: int
     runtime_image_dir: Path
     src_dir: Path
-    site_dir: Path
+    site_dir: Path  # console de test statique, servie sous /console/
+    app_dir: Path  # build du site 3D (frontend/app/dist), servi à la racine
     account: str | None
     bedrock_model_id: str | None = None  # assistant désactivé si absent (ADR-0012)
 
@@ -69,6 +70,14 @@ class Settings:
                 f"contexte d'image absent ({image_dir}) : lancer "
                 "`uv run python scripts/build_lambda_context.py` avant `cdk synth/deploy`"
             )
+        app_dir = Path(str(app.node.try_get_context("site_app_dir") or "frontend/app/dist"))
+        if not app_dir.is_absolute():
+            app_dir = ROOT / app_dir
+        if not (app_dir / "index.html").is_file():
+            raise SettingsError(
+                f"build du site 3D absent ({app_dir}) : lancer `npm ci` puis `npm run build` "
+                "dans frontend/app avant `cdk synth/deploy`"
+            )
         budget = int(app.node.try_get_context("budget_usd") or DEFAULT_BUDGET_USD)
         model_id = str(
             app.node.try_get_context("bedrock_model_id")
@@ -82,6 +91,7 @@ class Settings:
             runtime_image_dir=image_dir,
             src_dir=ROOT / "src",
             site_dir=ROOT / "frontend" / "test-console",
+            app_dir=app_dir,
             account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
             bedrock_model_id=model_id or None,
         )

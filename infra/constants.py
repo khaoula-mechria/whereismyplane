@@ -21,6 +21,8 @@ BUNDLE_POINTER_KEY = "releases/current.json"
 PREVIOUS_POINTER_KEY = "releases/previous.json"
 PROCESSED_PREFIX = "processed/flights/"
 RAW_PREFIX = "raw/"
+# Données du site 3D (dont fichiers vol par vol) : bucket privé, servies par /v1/site (D-24).
+SITE_PREFIX = "site/"
 # API REST (BackendStack, et émulation LocalStack) : protection du budget par clé (IR-02).
 API_STAGE = "live"
 RATE_LIMIT = 5  # requêtes par seconde

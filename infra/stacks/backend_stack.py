@@ -8,6 +8,7 @@ Routes (toutes avec clé d'API, D-05) :
 | POST | ``/v1/predict`` | prédiction (saisie manuelle ou rejeu, D-02) |
 | GET | ``/v1/meta`` | statistiques (listes autorisées, période) |
 | GET | ``/v1/stats/{dimension}`` | statistiques (carrier, airport, route) |
+| GET | ``/v1/site/{file}`` | statistiques : fichiers du site 3D (liste blanche, ``site/`` privé) |
 
 ``POST /v1/chat`` (assistant, version de test) n'existe que si ``-c bedrock_model_id=...`` est
 fourni : le modèle Bedrock n'est pas choisi (ADR-0012), voir ``infra/stacks/ai_stack.py``.
@@ -34,6 +35,7 @@ from infra.constants import (
     DAILY_QUOTA,
     PROCESSED_PREFIX,
     RATE_LIMIT,
+    SITE_PREFIX,
 )
 from infra.settings import Settings
 from infra.stacks.ai_stack import AssistantApi, chat_method_options
@@ -92,15 +94,17 @@ class BackendStack(cdk.Stack):
             architecture=lambda_.Architecture.X86_64,
             memory_size=1024,
             timeout=cdk.Duration.seconds(60),
-            description="GET /v1/meta et /v1/stats/{dimension} (DuckDB lecture seule)",
+            description="GET /v1/meta, /v1/stats/{dimension} (DuckDB) et /v1/site/{file}",
             environment={
                 **common_env,
                 "AEROPULSE_DATA_BUCKET": data_bucket.bucket_name,
                 "AEROPULSE_PROCESSED_PREFIX": PROCESSED_PREFIX,
+                "AEROPULSE_SITE_PREFIX": SITE_PREFIX,
             },
             log_group=log_group("StatsLogs"),
         )
         data_bucket.grant_read(self.stats_fn, PROCESSED_PREFIX + "*")
+        data_bucket.grant_read(self.stats_fn, SITE_PREFIX + "*")
 
         self.api = apigw.RestApi(
             self,
@@ -125,6 +129,7 @@ class BackendStack(cdk.Stack):
         v1.add_resource("predict").add_method("POST", predict)
         v1.add_resource("meta").add_method("GET", stats)
         v1.add_resource("stats").add_resource("{dimension}").add_method("GET", stats)
+        v1.add_resource("site").add_resource("{file}").add_method("GET", stats)
 
         self.chat_fn: lambda_.IFunction | None = None
         if settings.bedrock_model_id:

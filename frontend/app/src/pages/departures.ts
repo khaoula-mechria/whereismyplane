@@ -147,6 +147,7 @@ export function createDeparturesPage(ctx: AppContext): Page {
       bandChecks: scale.checks,
       state,
       riskAt,
+      live: ctx.live,
       onJump: () => {
         stop();
         setClock(riskAvailableAt(f.time));

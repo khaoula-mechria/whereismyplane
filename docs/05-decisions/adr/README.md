@@ -17,7 +17,7 @@ Une ADR par décision structurante : contexte, décision, alternatives, conséqu
 | [0011](0011-region-budget-cost-guardrails.md) | us-east-1, budget 100 USD/mois, garde-fous | Acceptée (estimation requise avant déploiement) ; **région remplacée par 0021** (`eu-north-1`), budget et garde-fous inchangés | D-12 (région, budget) |
 | [0012](0012-bedrock-model-selection.md) | Choix du modèle Bedrock | **En attente de vérification** | D-12 (modèle) |
 | [0013](0013-mvp-api-usage-scope.md) | Périmètre d'usage de l'API en MVP | Acceptée | D-02, D-05, D-09, D-13, D-16 |
-| [0014](0014-development-tooling.md) | uv, React + Vite | Acceptée | D-04, D-11 |
+| [0014](0014-development-tooling.md) | uv, React + Vite | Acceptée ; **D-04 modifiée par 0022** (site 3D en TypeScript sans framework) | D-04, D-11 |
 | [0015](0015-classification-threshold-selection.md) | Choix du seuil de classification | Acceptée | D-08 |
 | [0016](0016-dataset-acquisition-strategy.md) | Stratégie d'acquisition du dataset (reconstruction BTS + NOAA) | Acceptée (licences à lire avant téléchargement complet) | D-18, D-19 |
 | [0017](0017-regression-postponed.md) | Régression reportée : classification seule pour l'instant | Acceptée | D-21 |
@@ -25,6 +25,7 @@ Une ADR par décision structurante : contexte, décision, alternatives, conséqu
 | [0019](0019-rag-local-lexical.md) | RAG local et lexical (BM25) sur la documentation, sans Knowledge Base (version de test) | **Proposée** (2026-11-23) ; ne tranche pas le magasin vectoriel | D-15 (non modifiée) |
 | [0020](0020-licensed-data-private-storage.md) | Données Mostly Right : bucket S3 privé autorisé, fichiers vol par vol jamais publics | Acceptée (2026-11-25) | D-24 |
 | [0021](0021-region-eu-north-1.md) | Région eu-north-1 (Stockholm) à la place de us-east-1 | **Acceptée** (2026-12-03), coûts recalculés (≈ 2,46 USD/mois hors Bedrock) ; remplace la région d'0011 | D-12a |
+| [0022](0022-site-3d-deployment-demo-link.md) | Site 3D déployé : TypeScript sans framework, données par `/v1/site` derrière la clé, lien de démo `#key=` | **Acceptée** (2026-12-05) ; modifie D-04 d'0014 | D-04, D-05, D-24 |
 
 D-10 (objectifs de latence) et D-14 (documents de pilotage) n'ont pas d'ADR : voir [decisions-pending.md](../decisions-pending.md).
 

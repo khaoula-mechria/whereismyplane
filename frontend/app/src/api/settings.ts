@@ -1,7 +1,9 @@
 // Réglages du site (connexion à l'API et affichage). La clé d'API est saisie par l'utilisateur et gardée en
 // `sessionStorage` (effacée à la fermeture de l'onglet) ; elle n'est jamais écrite en dur,
-// jamais journalisée, jamais placée dans une URL. Elle limite l'abus, elle n'authentifie pas
-// un utilisateur (D-05).
+// jamais journalisée. Seule exception à « jamais dans une URL » : le lien de démo
+// `https://…/#key=<clé>` (ADR-0022). L'ancre n'est jamais envoyée au serveur ; la clé est lue au
+// démarrage puis aussitôt effacée de l'adresse. Elle limite l'abus, elle n'authentifie pas un
+// utilisateur (D-05).
 
 export interface Settings {
   /** Base de l'API ; vide = même origine (appels relatifs `/v1/...`). */
@@ -25,6 +27,21 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export class InvalidBaseUrlError extends Error {}
+
+/** Ancre d'un lien de démo : `#key=<clé>` (clé générée par API Gateway : lettres et chiffres). */
+const DEMO_HASH = /^#key=([A-Za-z0-9]{20,128})$/;
+
+/**
+ * Lien de démo : la clé si l'ancre est `#key=<clé>` valide, `null` sinon. `isDemoHash` dit s'il
+ * faut effacer l'ancre (même une clé mal formée ne doit pas rester dans la barre d'adresse).
+ */
+export function keyFromHash(hash: string): string | null {
+  return DEMO_HASH.exec(hash)?.[1] ?? null;
+}
+
+export function isDemoHash(hash: string): boolean {
+  return hash.startsWith("#key=");
+}
 
 /**
  * Normalise l'URL de base : vide (même origine) ou URL http(s) sans identifiants, sans requête,

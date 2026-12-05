@@ -29,6 +29,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Site 3D (tests, types et build ; aucune donnée dans le build)
+        working-directory: frontend/app
+        run: |
+          npm ci
+          npm test
+          npm run build
       - name: Synthèse CDK (sans compte AWS, aucun déploiement)
         run: |
           uv run python scripts/build_lambda_context.py

@@ -59,6 +59,13 @@ Documentation de planification, de conception et de suivi. Les décisions D-01 �
 | [adr/](05-decisions/adr/README.md) | Index des ADR (à partir d'ADR-0001) |
 | [decisions-pending.md](05-decisions/decisions-pending.md) | Registre D-01…D-23 : statuts, blocages, traçabilité |
 
+### 06 — Présentation
+
+| Document | Contenu |
+|---|---|
+| [demo-script.md](06-presentation/demo-script.md) | Démo de 5 minutes du site 3D déployé : préparation, déroulé minuté, plan B, après la démo |
+| [presentation-plan.md](06-presentation/presentation-plan.md) | Présentation de 10 minutes : diapositives, chiffres sourcés, questions probables du jury |
+
 ### Pilotage et données
 | Document | Rôle |
 |---|---|

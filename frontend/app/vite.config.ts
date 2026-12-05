@@ -3,7 +3,8 @@
 // Données du site : `scripts/export_site_data.py` écrit `data/site/*.json` (non versionné). Le
 // serveur de développement et `vite preview` les servent sous `/site-data/` par un middleware ;
 // ils ne sont JAMAIS copiés dans `dist/` (licence, option a : pas de données vol par vol dans un
-// build public). Une fois déployés, ils devront être servis derrière la clé d'API.
+// build public). Déployés, ils sont servis par `GET /v1/site/{file}`, derrière la clé d'API
+// (ADR-0022) : `__SITE_DATA_BASE__` vaut `v1/site` au build, `site-data` en développement.
 //
 // `AEROPULSE_API_PROXY` (variable d'environnement ou `.env.local`, jamais versionnée) peut désigner
 // une API déployée : `/v1/*` est alors relayé par le serveur de développement (pas de CORS à ouvrir).
@@ -47,12 +48,13 @@ function siteData(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, ".", "");
   const target = env.AEROPULSE_API_PROXY?.trim();
   return {
     base: "./",
     plugins: [siteData()],
+    define: { __SITE_DATA_BASE__: JSON.stringify(command === "build" ? "v1/site" : "site-data") },
     server: target ? { proxy: { "/v1": { target, changeOrigin: true, secure: true } } } : {},
     build: {
       target: "es2022",

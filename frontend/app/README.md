@@ -1,6 +1,6 @@
 # AeroPulse — site 3D (Three.js)
 
-Site en anglais, superposé à un avion de ligne modélisé en Three.js. Changer de page fait voler la caméra vers l'endroit de l'avion associé à la page. Tous les chiffres viennent de nos données réelles et du vrai modèle (`clf-f25ebbd328c5`), exportés en JSON, sans AWS.
+Site en anglais, superposé à un avion de ligne modélisé en Three.js. Changer de page fait voler la caméra vers l'endroit de l'avion associé à la page. Tous les chiffres viennent de nos données réelles et du vrai modèle (`clf-f25ebbd328c5`), exportés en JSON. **Déployé** (ADR-0022) : servi par CloudFront à la racine, données lues par `GET /v1/site/{file}` derrière la clé, et chaque fiche de vol peut faire **recalculer son risque en direct** par l'API (`POST /v1/predict`).
 
 | Page | Lieu dans l'avion | Contenu |
 |---|---|---|
@@ -30,7 +30,7 @@ Puis, depuis `frontend/app` :
 ```powershell
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 61 tests (Vitest)
+npm test           # 70 tests (Vitest)
 npm run build      # vérifie les types puis produit dist/
 ```
 
@@ -40,9 +40,11 @@ npm run build      # vérifie les types puis produit dist/
 
 - `npm run dev` et `npm run preview` servent `data/site/*.json` sous `/site-data/` par un middleware ([vite.config.ts](vite.config.ts)), avec une **liste blanche** de noms de fichiers (aucun chemin arbitraire).
 - Les fichiers vol par vol (`flights-*.json`, `departures-*.json`) ne sont **jamais** copiés dans `dist/`, `public/` ni le bucket du site : le build ne contient aucune donnée (vérifié).
-- **Pas encore fait** : servir ces fichiers derrière la clé d'API une fois déployés. Le chargeur ([src/data/site.ts](src/data/site.ts)) envoie déjà la clé en en-tête `x-api-key` quand elle est saisie ; la route côté AWS reste à construire.
+- **Déployé** : le build lit `v1/site/<fichier>` (constante `__SITE_DATA_BASE__` de `vite.config.ts`). La route `GET /v1/site/{file}` (Lambda des statistiques, même liste blanche, préfixe privé `site/` du bucket de données) exige la clé. Les fichiers sont déposés par `aeropulse_aws.py upload-site-data`.
 
-La clé d'API se saisit dans ⚙ : elle reste dans l'onglet (`sessionStorage`), part dans l'en-tête `x-api-key`, n'est jamais placée dans une URL ni journalisée. En développement, `AEROPULSE_API_PROXY=https://<api>` dans `.env.local` (non versionné) relaie `/v1/*` vers une API déployée.
+La clé d'API se saisit dans ⚙ : elle reste dans l'onglet (`sessionStorage`) et part dans l'en-tête `x-api-key` ; elle n'est jamais journalisée. **Lien de démo** (seule exception à « jamais dans une URL », ADR-0022) : `https://<site>/#key=<clé>`, affiché par `aeropulse_aws.py demo-link`. Le site lit la clé dans l'ancre, qui n'est jamais envoyée au serveur, puis remplace aussitôt l'ancre par `#/home`. En développement, `AEROPULSE_API_PROXY=https://<api>` dans `.env.local` (non versionné) relaie `/v1/*` vers une API déployée.
+
+**Live check** (fiche d'un vol, bouton *Recompute with the API*) : `POST /v1/predict` en mode rejeu, avec l'identifiant du vol exporté. Le site affiche la probabilité recalculée par la Lambda, la version du modèle et la durée, puis dit si elle concorde avec le chiffre exporté (tolérance de 0,001) ; le chiffre exporté n'est jamais remplacé. **Assistant** : si `/v1/chat` n'est pas déployé (403 « Missing Authentication Token »), le site le dit et propose les réponses préparées.
 
 ## Architecture
 
@@ -69,7 +71,7 @@ Navigation au clavier (graphiques focalisables avec infobulle, lignes des tablea
 
 ## Écarts à signaler
 
-- **D-04 prévoyait React + Vite** ; ce site utilise Vite + TypeScript sans framework autour de Three.js. À arbitrer : garder ce choix (et mettre à jour D-04) ou porter les pages en React.
+- **D-04 modifiée** (ADR-0022, 2026-12-05) : le site reste en Vite + TypeScript sans framework autour de Three.js, sans React.
 - **Departures est au cockpit** (son écran affiche le vol choisi), et non devant un tableau à la porte d'embarquement.
 - **Pas de colonne Gate** : les données ne contiennent pas de numéro de porte.
-- **Non vérifié** : le fonctionnement contre l'API réellement déployée (rien n'est déployé) et l'assistant avec un vrai modèle Bedrock (non choisi, ADR-0012).
+- **Vérifié le 2026-12-05** : le build sous la CSP de CloudFront, dans un Chrome sans interface (aucune violation, scène WebGL affichée). **Non vérifié** : l'assistant avec un vrai modèle Bedrock (non choisi, ADR-0012).

@@ -3,7 +3,8 @@
 // Changer de page fait voler la caméra vers l'endroit de l'avion associé à la page.
 
 import { createApiClient } from "./api/client";
-import { SettingsStore } from "./api/settings";
+import { createLiveCheck } from "./api/live";
+import { SettingsStore, isDemoHash, keyFromHash } from "./api/settings";
 import type { Settings } from "./api/settings";
 import type { AppContext, Page } from "./app";
 import { SITE_DATA_BASE } from "./config";
@@ -31,6 +32,7 @@ function sessionStore(): Storage | null {
 const settings = new SettingsStore(sessionStore());
 const fetchImpl: typeof fetch = (input, init) => window.fetch(input, init);
 const api = createApiClient({ fetchImpl, settings: () => settings.get() });
+const live = createLiveCheck({ api, hasKey: () => settings.hasKey() });
 const data = createSiteData({ fetchImpl, base: SITE_DATA_BASE, apiKey: () => settings.get().apiKey });
 const drawer = createDrawer();
 
@@ -84,6 +86,7 @@ function applyPrefs(s: Settings): void {
 const ctx: AppContext = {
   data,
   api,
+  live,
   settings,
   drawer,
   cockpit(info) {
@@ -174,6 +177,13 @@ canvas.addEventListener("pointercancel", endDrag);
 canvas.addEventListener("dblclick", () => scene?.recenter());
 
 // --- Démarrage ---
+// Lien de démo `#key=<clé>` (ADR-0022) : la clé passe dans l'onglet (sessionStorage) et l'ancre
+// est aussitôt remplacée, pour qu'elle ne reste ni dans la barre d'adresse ni dans l'historique.
+if (isDemoHash(window.location.hash)) {
+  const demoKey = keyFromHash(window.location.hash);
+  if (demoKey) settings.update({ apiKey: demoKey });
+  history.replaceState(null, "", "#/home");
+}
 motionQuery.addEventListener("change", () => applyPrefs(settings.get()));
 settings.subscribe(applyPrefs);
 if (!window.location.hash) history.replaceState(null, "", "#/home");

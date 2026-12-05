@@ -18,6 +18,13 @@ from infra.constants import MODEL_PACKAGE_GROUP
 from infra.settings import Settings, SettingsError, parse_emails
 
 
+def _site_build(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """Faux build du site 3D (``frontend/app/dist`` n'existe pas en CI avant ``npm run build``)."""
+    site = tmp_path_factory.mktemp("site_dist")
+    (site / "index.html").write_text("<!doctype html><title>AeroPulse</title>\n", encoding="utf-8")
+    return str(site)
+
+
 @pytest.fixture(scope="module")
 def stacks(tmp_path_factory: pytest.TempPathFactory) -> dict[str, cdk.Stack]:
     image = tmp_path_factory.mktemp("image")
@@ -26,6 +33,7 @@ def stacks(tmp_path_factory: pytest.TempPathFactory) -> dict[str, cdk.Stack]:
         context={
             "budget_email": "alertes@example.com, suivi@example.org",
             "runtime_image_dir": str(image),
+            "site_app_dir": _site_build(tmp_path_factory),
         },
         outdir=str(tmp_path_factory.mktemp("cdk.out")),
     )
@@ -48,6 +56,13 @@ def test_settings_require_budget_email_and_image(tmp_path: Path) -> None:
         Settings.from_app(
             cdk.App(context={"budget_email": "a@b.co", "runtime_image_dir": str(tmp_path)})
         )
+
+
+def test_settings_require_the_3d_site_build(tmp_path: Path) -> None:
+    (tmp_path / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8")
+    ctx = {"budget_email": "a@b.co", "runtime_image_dir": str(tmp_path)}
+    with pytest.raises(SettingsError, match="npm run build"):
+        Settings.from_app(cdk.App(context={**ctx, "site_app_dir": str(tmp_path / "absent")}))
 
 
 def test_budget_emails_are_split_deduplicated_and_validated() -> None:
@@ -164,8 +179,12 @@ def test_sagemaker_role_can_register_in_its_group_only(
 def test_api_requires_key_and_is_throttled(templates: dict[str, assertions.Template]) -> None:
     t = templates["backend"]
     methods = _resources(t, "AWS::ApiGateway::Method")
-    assert len(methods) == 4
+    assert len(methods) == 5
     assert all(m["Properties"]["ApiKeyRequired"] is True for m in methods.values())
+    paths = [
+        r["Properties"]["PathPart"] for r in _resources(t, "AWS::ApiGateway::Resource").values()
+    ]
+    assert "site" in paths and "{file}" in paths  # données du site derrière la clé (D-24)
     t.has_resource_properties(
         "AWS::ApiGateway::UsagePlan",
         {
@@ -178,7 +197,7 @@ def test_api_requires_key_and_is_throttled(templates: dict[str, assertions.Templ
 
 def test_lambdas_read_only_their_prefixes(templates: dict[str, assertions.Template]) -> None:
     policies = json.dumps(_resources(templates["backend"], "AWS::IAM::Policy"))
-    assert "releases/*" in policies and "processed/flights/*" in policies
+    assert "releases/*" in policies and "processed/flights/*" in policies and "site/*" in policies
     assert "s3:PutObject" not in policies and "s3:DeleteObject" not in policies
 
 
@@ -222,6 +241,22 @@ def test_frontend_proxies_api_on_same_origin_with_strict_csp(
     assert "script-src 'self'" in headers and "unsafe-inline" not in headers
 
 
+def test_site_at_root_console_under_its_prefix_and_no_data_in_site_bucket(
+    templates: dict[str, assertions.Template],
+) -> None:
+    t = templates["frontend"]
+    deployments = list(_resources(t, "Custom::CDKBucketDeployment").values())
+    assert len(deployments) == 2
+    props = {
+        d["Properties"].get("DestinationBucketKeyPrefix", ""): d["Properties"] for d in deployments
+    }
+    assert set(props) == {"", "console/"}
+    assert props[""]["Exclude"] == ["console/*"]  # le site 3D ne supprime pas la console
+    assert {"SiteUrl", "ConsoleUrl"} <= set(t.find_outputs("*"))
+    # Aucun préfixe de données dans le bucket du site (D-24) : seulement le build et la console.
+    assert '"site/' not in json.dumps(deployments)
+
+
 def test_everything_is_tagged(templates: dict[str, assertions.Template]) -> None:
     bucket = next(iter(_resources(templates["data"], "AWS::S3::Bucket").values()))
     tags = {t["Key"]: t["Value"] for t in bucket["Properties"]["Tags"]}
@@ -256,6 +291,7 @@ def assistant_templates(tmp_path_factory: pytest.TempPathFactory) -> dict[str, a
         context={
             "budget_email": "alertes@example.com",
             "runtime_image_dir": str(image),
+            "site_app_dir": _site_build(tmp_path_factory),
             "bedrock_model_id": "vendor.modele-de-test-v1:0",
         },
         outdir=str(tmp_path_factory.mktemp("cdk.out.ai")),
@@ -329,9 +365,11 @@ def test_bedrock_resources_for_cross_region_profiles() -> None:
 
 def test_settings_reject_invalid_model_id(tmp_path: Path) -> None:
     (tmp_path / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8")
+    (tmp_path / "index.html").write_text("<!doctype html>\n", encoding="utf-8")
     ctx = {
         "budget_email": "a@b.co",
         "runtime_image_dir": str(tmp_path),
+        "site_app_dir": str(tmp_path),
         "bedrock_model_id": "x; rm -rf",
     }
     with pytest.raises(SettingsError, match="Bedrock"):

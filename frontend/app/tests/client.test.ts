@@ -94,3 +94,22 @@ describe("utilitaires", () => {
     expect(redact("rien", "")).toBe("rien");
   });
 });
+
+describe("vérification en direct : POST /v1/predict", () => {
+  it("rejeu par identifiant de vol, clé en en-tête", async () => {
+    const body = { mode: "replay", delay_probability: 0.0643, is_delayed_predicted: false, threshold: 0.2, model_versions: { classification: "clf-x" } };
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(200, body));
+    const result = await clientWith(fetchImpl).predict("2025-04-17_B6119_JFK_0515");
+    expect(result.delay_probability).toBe(0.0643);
+    const [url, init] = fetchImpl.mock.calls[0] ?? [];
+    expect(url).toBe("/v1/predict");
+    expect(JSON.parse(String(init?.body))).toEqual({ flight_id: "2025-04-17_B6119_JFK_0515" });
+    expect((init?.headers as Record<string, string>)["x-api-key"]).toBe(KEY);
+  });
+
+  it("route absente du déploiement (403 « Missing Authentication Token ») : not_deployed, pas « clé refusée »", () => {
+    const err = errorFrom(403, { message: "Missing Authentication Token" }, KEY);
+    expect(err.code).toBe("not_deployed");
+    expect(errorFrom(403, { message: "Forbidden" }, KEY).code).toBe("forbidden");
+  });
+});

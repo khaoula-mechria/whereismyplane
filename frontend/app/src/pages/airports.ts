@@ -176,6 +176,7 @@ export function createAirportsPage(ctx: AppContext): Page {
         destinationName: airportName(flight.destination),
         bands: scale.bands,
         bandChecks: scale.checks,
+        live: ctx.live,
       }),
       () => ctx.navigate(routeHash("airports", airport, { month, airline }), true),
     );

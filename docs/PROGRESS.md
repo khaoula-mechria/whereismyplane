@@ -3,9 +3,9 @@
 > Document vivant : à mettre à jour à la fin de chaque session de travail.
 > Les descriptions des étapes sont dans [ROADMAP.md](ROADMAP.md) : ne pas les dupliquer ici.
 
-**Dernière mise à jour :** 2026-12-04
-**Étape en cours :** Étapes 5–7 (pipeline SageMaker, infrastructure CDK, API) **implémentées, déployées et exécutées sur AWS** (compte 176713589799, `eu-north-1`, ADR-0021, utilisateur IAM `dev`) du 2026-12-03 au 2026-12-04 : pipeline complet réussi, promotion testée, test de fumée 8/8 ; **environnement de test détruit le 2026-12-04**, budget conservé
-**Statut :** environnement de test **détruit** (5 stacks) ; restent `CDKToolkit` et `AeroPulse-Budget` (voir « Suivi des coûts AWS ») ; modèle de référence : `clf-f25ebbd328c5` (local)
+**Dernière mise à jour :** 2026-12-05
+**Étape en cours :** Étapes 5–7 **déployées sur AWS** (compte 176713589799, `eu-north-1`, ADR-0021, utilisateur IAM `dev`) ; **site 3D en ligne depuis le 2026-12-05** (ADR-0022 : TypeScript sans framework, données par `/v1/site` derrière la clé, lien de démo `#key=`, recalcul en direct) ; préparation de la démo (5 min) et de la présentation (10 min)
+**Statut :** environnement de test **actif sur AWS** (6 stacks, redéployées le 2026-12-05) ; site https://d3b4x9aehmcz5i.cloudfront.net ; test de fumée 15/15 ; modèle servi `clf-f25ebbd328c5`
 **Index de la documentation :** [README.md](README.md)
 
 ## Vue d'ensemble
@@ -25,6 +25,41 @@
 Statuts possibles : à faire, en cours, bloquée, terminée.
 
 ## Fait
+
+- [x] 2026-12-05 — **Site 3D déployé et démo préparée** (demandes du propriétaire ; décisions de [ADR-0022](05-decisions/adr/0022-site-3d-deployment-demo-link.md), acceptée le 2026-12-05) :
+  - **Décisions** :
+    - D-04 modifiée : le site reste en TypeScript sans framework.
+    - Lien de démo avec la clé dans l'ancre.
+    - Recalcul en direct dans la fiche d'un vol.
+    - Script de démo et plan de présentation dans `docs/06-presentation/`.
+  - **Backend** :
+    - Route `GET /v1/site/{file}`, servie par la Lambda des statistiques (`aeropulse.api.site_data`) : liste blanche de 10 fichiers, préfixe **privé** `site/` du bucket de données, cache par conteneur, 404 si le nom est inconnu, 503 si le fichier est absent.
+    - Le rôle Lambda reçoit en plus le droit de lecture sur `site/*`.
+    - Commandes ajoutées à `aeropulse_aws.py` : `upload-site-data`, `demo-link`, et un test de fumée étendu à 15 contrôles (dont la prédiction d'un vol du site comparée au chiffre exporté).
+  - **Frontend** :
+    - Le build lit `v1/site` (constante `__SITE_DATA_BASE__`).
+    - Le site lit la clé dans l'ancre `#key=`, la range dans l'onglet et efface aussitôt l'ancre.
+    - Bloc *Live check* (`POST /v1/predict`).
+    - Assistant : une route absente (403 « Missing Authentication Token ») est traitée comme « non déployé », pas comme « clé refusée ».
+    - CloudFront sert le site 3D à la racine et la console de test sous `/console/index.html`.
+    - Build vérifié sous la CSP de CloudFront dans un Chrome sans interface : aucune violation, scène WebGL affichée.
+  - **Dépôt** : le commit `da3f3d6` avait déplacé `frontend/app/package.json` vers `frontend/`, ce qui cassait le build. Le fichier a été remis à sa place et le `frontend/package-lock.json` vide supprimé (non commité).
+  - **Tests** : 278 tests Python (dont `tests/test_site_data.py`, nouveaux tests d'infrastructure et d'exploitation), 70 tests du site, ruff, mypy et scan de secrets OK. La CI construit et teste le site avant `cdk synth`.
+  - **Redéploiement** : 6 stacks en environ 10 min, puis dépôt des données brutes (90,7 Mo), du Parquet (28,7 Mo) et des données du site (4,1 Mo, privé), et publication du bundle `clf-f25ebbd328c5`.
+  - **Test de fumée : 15/15 au premier passage**. La prédiction du vol `2025-04-17_B6119_JFK_0515` par l'API donne 0,0638, pour 0,064 affiché sur le site (identique). Sans clé, `/v1/site` répond 403.
+  - **Vidéo et captures** (scripts Playwright temporaires, Chrome installé) : vidéo de démo MP4 de 1 min 49 avec sous-titres en français, et 11 captures du site déployé.
+    - Recalcul en direct : 7,6 % calculé par l'API en 216 ms, identique au chiffre affiché.
+    - Assistant : « non activé » avec réponse préparée.
+    - Rangées hors du dépôt (`C:/Users/user/Pictures/aeropulse-demo/`), car elles montrent des données vol par vol (D-24) et l'identifiant du compte.
+  - **Captures de la console AWS** : 14 pages, après une connexion faite à la main par le propriétaire dans un Chrome au profil neuf (aucun identifiant lu ni saisi par le script) :
+    - stacks CloudFormation ;
+    - routes API Gateway ;
+    - Lambdas et leurs métriques ;
+    - `site/` privé et `releases/` dans S3 ;
+    - jobs SageMaker du 2026-12-04 ;
+    - alarmes, ECR, CloudFront ;
+    - budget et page d'accueil de la facturation.
+  - La console du budget confirme que l'adresse est vérifiée (« 1/1 email verified »).
 
 - [x] 2026-12-04 — **Pipeline SageMaker complet sur AWS, promotion testée, puis destruction de l'environnement de test** (demandes du propriétaire) :
   - **Reconnexion de `dev`** : le navigateur par défaut, connecté au compte 542945349850, validait la connexion à sa place (la CLI propose alors d'écraser le profil ; refusé). Contournement : `BROWSER=true aws login --profile aeropulse-dev`, lien ouvert en fenêtre privée ([infra/README.md](../infra/README.md)).
@@ -139,11 +174,12 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
 
 ## Prochaines actions
 
-0. **Après la destruction du 2026-12-04** :
-   - **Vous — vérifier l'adresse du budget** depuis l'e-mail de vérification d'AWS (destinataires ajoutés après le 30 septembre 2026) ; sans cela, aucune alerte n'arrive.
-   - **Vous — activer le MFA de `dev`** ; supprimer ou désactiver `dev` si le compte n'est plus utilisé.
-   - Décider : budget calculé avant crédits (proposé) ; suppression des images de l'actif ECR du CDK (voir « Suivi des coûts AWS ») ; cause de l'écart bit à bit entre le modèle entraîné sur AWS et le modèle local.
-   - Pour redéployer : `deploy.ps1` (bootstrap déjà fait), puis `start-pipeline` ; l'API servira le modèle local tant qu'aucun paquet n'est approuvé.
+0. **Démo et présentation** ([demo-script.md](06-presentation/demo-script.md), [presentation-plan.md](06-presentation/presentation-plan.md)) :
+   - **Vous** — confirmer l'abonnement SNS reçu par e-mail (nouveau sujet, redéployé le 2026-12-05).
+   - **Vous** — répéter la démo avec le lien `uv run python scripts/aws/aeropulse_aws.py demo-link`, en fenêtre privée. Réveiller les Lambdas avec `smoke-test` 5 minutes avant.
+   - **Après la soutenance** : changer la clé d'API (le lien a circulé), ou détruire l'environnement (`destroy.ps1`) ; contrôler les ressources avec `check-resources`.
+   - **Vous** — activer le MFA de `dev`.
+   - À décider : budget calculé avant crédits (proposé) ; cause de l'écart bit à bit entre le modèle entraîné sur AWS et le modèle local.
 1. ~~**Vous — activer le compte AWS 176713589799.**~~ **Fait (constaté le 2026-12-01).**
    - Terminer l'inscription dans la console : moyen de paiement, vérification du téléphone, plan de support Basic.
    - Attendre l'e-mail d'activation.
@@ -187,7 +223,13 @@ Une clé API Mostly Right (`mr_use_…`) a été collée en clair dans la conver
 
 Budget cible : 100 USD/mois, alertes AWS Budgets à 50 %, 80 %, 100 % et prévision à 100 % (`BudgetStack` en `us-east-1`, T0.6 ; elles ne coupent pas les dépenses). **Depuis le 2026-12-04, une seule adresse**, choisie par le propriétaire et non écrite dans le dépôt ; **elle doit être vérifiée** depuis l'e-mail d'AWS. Le budget compte le coût après crédits. Aucun abonnement Mostly Right.
 
-**Ressources AWS actives (2026-12-04, après destruction)**, compte 176713589799 :
-- En `eu-north-1` : stack `CDKToolkit` (bootstrap) avec son bucket d'actifs (22 Mo) et son dépôt ECR d'actifs, qui garde **2 images d'environ 660 Mo** (environ 0,12 USD/mois à 0,10 USD/Go-mois ; à supprimer si l'environnement n'est pas redéployé, elles se reconstruisent). 5 groupes de journaux de quelques Ko (`/aws/sagemaker/*` et 3 Lambdas techniques du CDK). Plus de Lambda, d'API, de CloudFront, de pipeline ni de registre de modèles.
-- En `us-east-1` : `AeroPulse-Budget` (gratuit).
-- **Aucun endpoint SageMaker, aucun job, aucune passerelle NAT** (`check-resources` du 2026-12-04). Pour redéployer : `deploy.ps1`. Checklist : [cost-estimate.md](04-quality/cost-estimate.md).
+**Ressources AWS actives (2026-12-05)**, compte 176713589799 :
+- En `eu-north-1` : stacks `CDKToolkit`, `AeroPulse-Data`, `-ML`, `-Backend`, `-Frontend` et `-Monitoring`. Elles comprennent :
+  - le bucket de données (environ 124 Mo, dont `site/` de 4,1 Mo, privé) ;
+  - l'image ECR (environ 660 Mo par version) ;
+  - les Lambdas `predict`, `stats`, `promote` et le garde-fou ;
+  - l'API REST avec sa clé ;
+  - la distribution CloudFront https://d3b4x9aehmcz5i.cloudfront.net (site 3D, console de test sous `/console/index.html`) ;
+  - le pipeline SageMaker (non exécuté depuis le redéploiement), 5 alarmes et un sujet SNS.
+- En `us-east-1` : `AeroPulse-Budget` (une adresse, non écrite ici).
+- **Aucun endpoint SageMaker.** Pour tout supprimer : `destroy.ps1`. Checklist : [cost-estimate.md](04-quality/cost-estimate.md).

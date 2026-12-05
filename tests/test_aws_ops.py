@@ -75,3 +75,33 @@ def test_pipeline_instance_types_are_whitelisted() -> None:
     ]
     with pytest.raises(SystemExit):  # type hors liste blanche refusé
         ops.parser().parse_args(["start-pipeline", "--training-instance", "ml.p5.48xlarge"])
+
+
+def test_site_keys_follow_the_whitelist_and_require_every_file(tmp_path: Path) -> None:
+    from aeropulse.api import site_data
+
+    for name in site_data.SITE_FILES[:-1]:
+        (tmp_path / name).write_text("{}", encoding="utf-8")
+    (tmp_path / "notes.json").write_text("{}", encoding="utf-8")  # hors liste : jamais envoyé
+    with pytest.raises(SystemExit, match=site_data.SITE_FILES[-1]):
+        ops.site_keys(tmp_path)
+    (tmp_path / site_data.SITE_FILES[-1]).write_text("{}", encoding="utf-8")
+    keys = [key for _, key in ops.site_keys(tmp_path)]
+    assert keys == [f"site/{n}" for n in site_data.SITE_FILES]
+
+
+def test_demo_link_puts_the_key_in_the_fragment_only() -> None:
+    link = ops.demo_link("https://d123.cloudfront.net/", "AbC123")
+    assert link == "https://d123.cloudfront.net/#key=AbC123"
+    assert "?" not in link  # jamais dans la requête envoyée au serveur
+
+
+@pytest.mark.skipif(
+    not (ROOT / "data" / "site" / "departures-JFK.json").is_file(), reason="export du site absent"
+)
+def test_site_sample_is_a_replayable_flight() -> None:
+    flight_id, risk = ops.site_sample(ROOT / "data" / "site")
+    assert 0.0 <= risk <= 1.0
+    replay = ReplayStore(ROOT / "data" / "serving")
+    features, _ = replay.get({"flight_id": flight_id})
+    assert len(features) == 1

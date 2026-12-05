@@ -1,11 +1,12 @@
-"""FrontendStack : console de test statique (S3 privé + CloudFront) devant l'API (CMP-16).
+"""FrontendStack : site 3D et console de test (S3 privé + CloudFront) devant l'API (CMP-16).
 
-Une seule distribution CloudFront sert la page (``/``) et relaie ``/v1/*`` vers API Gateway :
-même origine, donc **aucun CORS** à ouvrir (CORS « limité à l'origine CloudFront »). Le bucket
-reste privé (Origin Access Control). La clé d'API n'est pas dans la page : l'utilisateur la
-saisit (D-05). Politique d'en-têtes stricte (CSP sans script en ligne).
-
-La console de test n'est pas le frontend React prévu (T7.5–T7.7), qui reste à faire.
+Une seule distribution CloudFront sert le **site 3D** (``/``, build de ``frontend/app``, ADR-0022),
+la **console de test** (``/console/index.html``) et relaie ``/v1/*`` vers API Gateway : même
+origine, donc **aucun CORS** à ouvrir. Le bucket reste privé (Origin Access Control) et ne contient
+**aucune donnée** : les fichiers du site, dont ceux vol par vol, passent par ``/v1/site/{file}``,
+derrière la clé (D-24). La clé n'est jamais dans la page : saisie dans ⚙, ou lue dans l'ancre d'un
+lien de démo puis effacée de l'adresse (ADR-0022). Politique d'en-têtes stricte (CSP sans script
+en ligne).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from constructs import Construct
 
 from infra.settings import Settings
 
+CONSOLE_PREFIX = "console/"
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
     "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
@@ -75,7 +77,7 @@ class FrontendStack(cdk.Stack):
         distribution = cloudfront.Distribution(
             self,
             "Distribution",
-            comment="AeroPulse : console de test + API /v1",
+            comment="AeroPulse : site 3D, console de test et API /v1",
             default_root_object="index.html",
             price_class=cloudfront.PriceClass.PRICE_CLASS_100,
             default_behavior=cloudfront.BehaviorOptions(
@@ -97,13 +99,29 @@ class FrontendStack(cdk.Stack):
                 )
             },
         )
+        # Le site 3D à la racine ; ``console/`` est exclu, donc ni écrasé ni supprimé (prune).
         s3deploy.BucketDeployment(
             self,
             "DeploySite",
-            sources=[s3deploy.Source.asset(str(settings.site_dir))],
+            sources=[s3deploy.Source.asset(str(settings.app_dir))],
             destination_bucket=site,
+            exclude=[f"{CONSOLE_PREFIX}*"],
             distribution=distribution,
             distribution_paths=["/*"],
         )
+        s3deploy.BucketDeployment(
+            self,
+            "DeployConsole",
+            sources=[s3deploy.Source.asset(str(settings.site_dir))],
+            destination_bucket=site,
+            destination_key_prefix=CONSOLE_PREFIX,
+            distribution=distribution,
+            distribution_paths=[f"/{CONSOLE_PREFIX}*"],
+        )
         cdk.CfnOutput(self, "SiteUrl", value=f"https://{distribution.distribution_domain_name}")
+        cdk.CfnOutput(
+            self,
+            "ConsoleUrl",
+            value=f"https://{distribution.distribution_domain_name}/{CONSOLE_PREFIX}index.html",
+        )
         cdk.CfnOutput(self, "DistributionId", value=distribution.distribution_id)

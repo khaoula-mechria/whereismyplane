@@ -5,9 +5,10 @@
 
 /**
  * Dossier des données exportées par `scripts/export_site_data.py`, relatif à la page.
- * En développement, le serveur Vite le sert depuis `data/site/` (jamais copié dans `dist/`).
+ * Déployé : `v1/site` (route `GET /v1/site/{file}`, derrière la clé, D-24, ADR-0022).
+ * En développement : `site-data`, servi par Vite depuis `data/site/` (jamais copié dans `dist/`).
  */
-export const SITE_DATA_BASE = "site-data";
+export const SITE_DATA_BASE: string = __SITE_DATA_BASE__;
 
 /** Aéroports de départ, dans l'ordre d'affichage. */
 export const AIRPORT_CODES = ["JFK", "EWR", "LGA"] as const;
@@ -36,4 +37,7 @@ export const LATE_AFTER_MIN = 15;
 export const CHAT_MAX_CHARS = 1000;
 
 /** Délais côté client (API Gateway coupe à 29 s). */
-export const TIMEOUT_MS = { data: 15_000, chat: 30_000 } as const;
+export const TIMEOUT_MS = { data: 15_000, predict: 30_000, chat: 30_000 } as const;
+
+/** Écart toléré entre le risque exporté (3 décimales) et celui recalculé par l'API (4 décimales). */
+export const LIVE_MATCH_TOLERANCE = 0.001;

@@ -1,6 +1,7 @@
 // Contexte partagé par les pages, et petits éléments d'interface communs.
 
 import type { ApiClient } from "./api/client";
+import type { LiveCheck } from "./api/live";
 import type { SettingsStore } from "./api/settings";
 import { RISK_BANDS } from "./config";
 import type { SiteData } from "./data/site";
@@ -13,6 +14,8 @@ import { h, icon } from "./ui/dom";
 export interface AppContext {
   data: SiteData;
   api: ApiClient;
+  /** Vérification en direct d'un vol par l'API (fiche d'un vol). */
+  live: LiveCheck;
   settings: SettingsStore;
   drawer: Drawer;
   /** Écran central du cockpit (scène 3D facultative). */

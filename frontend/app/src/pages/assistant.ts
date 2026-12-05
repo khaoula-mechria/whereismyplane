@@ -83,14 +83,18 @@ export function createAssistantPage(ctx: AppContext): Page {
   const submit = byId("chat-send", HTMLButtonElement);
   let prepared: PreparedAnswer[] = [];
   let loaded = false;
+  /** Faux dès que l'API répond que `/v1/chat` n'est pas déployé (modèle Bedrock non choisi). */
+  let chatDeployed = true;
   input.maxLength = CHAT_MAX_CHARS;
 
   const find = (message: string): PreparedAnswer | undefined => prepared.find((p) => questionKey(p.question) === questionKey(message));
 
   function updateMode(): void {
-    mode.textContent = ctx.settings.hasKey()
-      ? "Connected to the AeroPulse API: ask anything about delays at JFK, Newark and LaGuardia."
-      : "Without an API key, the assistant answers the three suggested questions. Add a key in ⚙ Settings to ask your own.";
+    mode.textContent = !ctx.settings.hasKey()
+      ? "Without an API key, the assistant answers the three suggested questions. Add a key in ⚙ Settings to ask your own."
+      : chatDeployed
+        ? "Connected to the AeroPulse API: ask anything about delays at JFK, Newark and LaGuardia."
+        : "The live assistant is not switched on in this deployment yet: the three suggested questions have prepared answers, computed from our data.";
   }
 
   function scrollDown(): void {
@@ -100,14 +104,11 @@ export function createAssistantPage(ctx: AppContext): Page {
   async function send(message: string): Promise<void> {
     log.append(bubble("user", [h("p", { text: message })]));
     const known = find(message);
-    if (!ctx.settings.hasKey()) {
-      log.append(
-        known
-          ? preparedBubble(known)
-          : bubble("bot", [
-              h("p", { text: "I can answer your own questions once an API key is added in ⚙ Settings. Meanwhile, try one of the suggested questions." }),
-            ]),
-      );
+    if (!ctx.settings.hasKey() || !chatDeployed) {
+      const fallback = chatDeployed
+        ? "I can answer your own questions once an API key is added in ⚙ Settings. Meanwhile, try one of the suggested questions."
+        : "The live assistant is not switched on in this deployment yet. Try one of the suggested questions.";
+      log.append(known ? preparedBubble(known) : bubble("bot", [h("p", { text: fallback })]));
       scrollDown();
       return;
     }
@@ -118,6 +119,16 @@ export function createAssistantPage(ctx: AppContext): Page {
     try {
       pending.replaceWith(liveBubble(await ctx.api.chat(message)));
     } catch (err) {
+      if (err instanceof ApiError && err.code === "not_deployed") {
+        chatDeployed = false;
+        updateMode();
+        pending.replaceWith(
+          known
+            ? preparedBubble(known)
+            : bubble("bot", [h("p", { text: "The live assistant is not switched on in this deployment yet. Try one of the suggested questions." })]),
+        );
+        return;
+      }
       const title = err instanceof ApiError ? err.title : "Something went wrong";
       const parts: Array<Node | string | null> = [h("p", { class: "msg-error" }, [icon("error"), h("span", { text: `${title}.` })])];
       if (known) parts.push(h("p", { class: "muted", text: "Here is the prepared answer instead:" }), preparedBubble(known));

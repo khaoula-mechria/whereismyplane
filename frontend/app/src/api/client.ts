@@ -1,4 +1,4 @@
-// Client de l'API AeroPulse (assistant : `POST /v1/chat`).
+// Client de l'API AeroPulse (assistant : `POST /v1/chat` ; vérification en direct : `POST /v1/predict`).
 //
 // - Appels relatifs par défaut (`/v1/...`, même origine que CloudFront) ; base configurable.
 // - Clé d'API dans l'en-tête `x-api-key` uniquement (jamais dans l'URL), jamais journalisée :
@@ -8,7 +8,7 @@
 import { TIMEOUT_MS } from "../config";
 import { ApiError } from "./errors";
 import type { Settings } from "./settings";
-import type { ChatResponse } from "./types";
+import type { ChatResponse, PredictResponse } from "./types";
 
 export interface ClientDeps {
   fetchImpl: typeof fetch;
@@ -17,6 +17,8 @@ export interface ClientDeps {
 
 export interface ApiClient {
   chat(message: string): Promise<ChatResponse>;
+  /** Risque d'un vol de l'export recalculé par l'API (mode rejeu : mêmes variables T-2h). */
+  predict(flightId: string): Promise<PredictResponse>;
 }
 
 /** Joint la base (vide = même origine) et le chemin `/v1/...`. */
@@ -46,6 +48,8 @@ export function errorFrom(status: number, body: unknown, key: string): ApiError 
   }
   // Réponses propres à API Gateway : `{"message": "Forbidden"}`, `{"message": "Too Many Requests"}`.
   const message = str(root?.["message"]) ?? "";
+  // Route absente du déploiement (ex. `/v1/chat` sans modèle Bedrock) : API Gateway répond 403.
+  if (status === 403 && message === "Missing Authentication Token") return new ApiError(403, "not_deployed", message);
   if (status === 403) return new ApiError(403, "forbidden", message);
   if (status === 429) return new ApiError(429, "rate_limited", message);
   if (status === 504) return new ApiError(504, "timeout", message);
@@ -96,5 +100,6 @@ export function createApiClient(deps: ClientDeps): ApiClient {
 
   return {
     chat: (message) => post<ChatResponse>("/v1/chat", { message }, TIMEOUT_MS.chat),
+    predict: (flightId) => post<PredictResponse>("/v1/predict", { flight_id: flightId }, TIMEOUT_MS.predict),
   };
 }

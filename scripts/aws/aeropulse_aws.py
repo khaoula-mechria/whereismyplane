@@ -10,10 +10,13 @@ Commandes (``uv run python scripts/aws/aeropulse_aws.py <commande>``) :
 - ``upload-raw`` : dépose ``data/raw`` (Parquet + NOAA) dans ``s3://<données>/raw/`` ;
 - ``upload-processed`` : dépose ``data/processed/flights`` (noms ``part-<i>.parquet``) ;
 - ``publish-local-bundle`` : publie le modèle local vérifié + tables comme bundle actif ;
+- ``upload-site-data`` : dépose ``data/site/*.json`` (liste blanche) dans ``s3://<données>/site/``,
+  servis par ``GET /v1/site/{file}`` derrière la clé (D-24, ADR-0022) ;
 - ``start-pipeline`` / ``pipeline-status`` : exécution du pipeline SageMaker ;
 - ``list-models`` / ``approve <arn>`` : Model Registry (l'approbation déclenche la promotion) ;
 - ``rollback`` : remet le pointeur précédent (``releases/previous.json``) ;
 - ``api-key`` : affiche la clé d'API de test (dans ce terminal seulement) ;
+- ``demo-link`` : affiche le lien de démo du site 3D (clé dans l'ancre, ce terminal seulement) ;
 - ``smoke-test`` : appelle les routes déployées (directement et via CloudFront) ;
 - ``check-resources`` : contrôle des ressources facturables (checklist de cost-estimate.md) ;
 - ``cleanup-registry --yes`` : supprime les paquets du Model Registry (avant ``cdk destroy``).
@@ -38,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from aeropulse import config  # noqa: E402
+from aeropulse.api import site_data  # noqa: E402
 from aeropulse.mlops import bundle, promote  # noqa: E402
 from infra.constants import (  # noqa: E402
     BUNDLE_POINTER_KEY,
@@ -46,6 +50,7 @@ from infra.constants import (  # noqa: E402
     PROCESSED_PREFIX,
     RAW_PREFIX,
     REGION,
+    SITE_PREFIX,
     STACKS,
 )
 
@@ -93,6 +98,17 @@ def raw_keys(raw_dir: Path) -> list[tuple[Path, str]]:
     return [(f, RAW_PREFIX + f.relative_to(raw_dir).as_posix()) for f in files]
 
 
+def site_keys(site_dir: Path) -> list[tuple[Path, str]]:
+    """Fichiers du site (liste blanche de ``site_data``) -> clés ``site/<nom>``."""
+    missing = [n for n in site_data.SITE_FILES if not (site_dir / n).is_file()]
+    if missing:
+        raise SystemExit(
+            f"fichiers du site absents sous {site_dir} : {', '.join(missing)} "
+            "(lancer `uv run python scripts/export_site_data.py`)"
+        )
+    return [(site_dir / n, SITE_PREFIX + n) for n in site_data.SITE_FILES]
+
+
 def _upload(pairs: list[tuple[Path, str]], bucket: str) -> None:
     s3 = _boto("s3")
     total = 0
@@ -116,6 +132,11 @@ def cmd_outputs(_: argparse.Namespace) -> int:
 
 def cmd_upload_raw(args: argparse.Namespace) -> int:
     _upload(raw_keys(args.raw_dir), data_bucket())
+    return 0
+
+
+def cmd_upload_site_data(args: argparse.Namespace) -> int:
+    _upload(site_keys(args.site_dir), data_bucket())
     return 0
 
 
@@ -246,6 +267,22 @@ def cmd_api_key(_: argparse.Namespace) -> int:
     return 0
 
 
+def demo_link(site_url: str, key: str) -> str:
+    """Lien de démo : la clé est dans l'ancre (jamais envoyée au serveur), effacée par le site."""
+    return f"{site_url.rstrip('/')}/#key={key}"
+
+
+def cmd_demo_link(_: argparse.Namespace) -> int:
+    site = stack_outputs(STACKS["frontend"])["SiteUrl"]
+    print(demo_link(site, api_key_value()))
+    print(
+        "Lien secret (accès à l'API, quota 2 000 requêtes/jour) : ne pas le publier ; "
+        "changer la clé après la démo (ADR-0022).",
+        file=sys.stderr,
+    )
+    return 0
+
+
 def http(method: str, url: str, key: str, body: dict[str, Any] | None = None) -> tuple[int, Any]:
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
@@ -261,6 +298,23 @@ def http(method: str, url: str, key: str, body: dict[str, Any] | None = None) ->
             return err.code, json.loads(raw)
         except ValueError:
             return err.code, raw.decode(errors="replace")[:200]
+
+
+def page(url: str, marker: str) -> tuple[int, Any]:
+    """Page HTML : le statut si ``marker`` figure dans la page, sinon -1."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url), timeout=60) as res:
+            text = res.read().decode("utf-8", errors="replace")
+            return (res.status if marker in text else -1), None
+    except urllib.error.HTTPError as err:
+        return err.code, None
+
+
+def site_sample(site_dir: Path) -> tuple[str, float]:
+    """Premier vol du tableau des départs de JFK exporté : identifiant et risque affiché."""
+    board = json.loads((site_dir / "departures-JFK.json").read_text(encoding="utf-8"))
+    first = board["flights"][0]
+    return str(first["id"]), float(first["risk"])
 
 
 def sample_requests(serving_dir: Path) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -288,6 +342,7 @@ def cmd_smoke_test(args: argparse.Namespace) -> int:
     site = stack_outputs(STACKS["frontend"])["SiteUrl"].rstrip("/")
     key = api_key_value()
     replay, manual = sample_requests(args.serving_dir)
+    site_flight, site_risk = site_sample(args.site_dir)
     checks: list[tuple[str, Callable[[], tuple[int, Any]], int]] = [
         ("GET /v1/health", lambda: http("GET", f"{api}/v1/health", key), 200),
         ("GET /v1/meta", lambda: http("GET", f"{api}/v1/meta", key), 200),
@@ -297,6 +352,25 @@ def cmd_smoke_test(args: argparse.Namespace) -> int:
         ("POST /v1/predict invalide", lambda: http("POST", f"{api}/v1/predict", key, {}), 400),
         ("GET /v1/health sans clé", lambda: http("GET", f"{api}/v1/health", ""), 403),
         ("CloudFront /v1/health", lambda: http("GET", f"{site}/v1/health", key), 200),
+        (
+            "GET /v1/site/airports.json",
+            lambda: http("GET", f"{api}/v1/site/airports.json", key),
+            200,
+        ),
+        ("GET /v1/site sans clé", lambda: http("GET", f"{api}/v1/site/flights-JFK.json", ""), 403),
+        ("GET /v1/site inconnu", lambda: http("GET", f"{api}/v1/site/flights-ORD.json", key), 404),
+        (
+            "POST /v1/predict (vol du site)",
+            lambda: http("POST", f"{site}/v1/predict", key, {"flight_id": site_flight}),
+            200,
+        ),
+        ("CloudFront / (site 3D)", lambda: page(f"{site}/", "Will your flight leave on time"), 200),
+        ("CloudFront /console/", lambda: page(f"{site}/console/index.html", "AeroPulse"), 200),
+        (
+            "CloudFront /v1/site/about.json",
+            lambda: http("GET", f"{site}/v1/site/about.json", key),
+            200,
+        ),
     ]
     failures = 0
     for name, call, expected in checks:
@@ -308,6 +382,9 @@ def cmd_smoke_test(args: argparse.Namespace) -> int:
         detail = ""
         if isinstance(body, dict) and "delay_probability" in body:
             detail = f" p={body['delay_probability']} modèle={body['model_versions']}"
+            if name.endswith("(vol du site)"):
+                gap = abs(float(body["delay_probability"]) - site_risk)
+                detail += f" ; site {site_risk} ({'identique' if gap <= 0.001 else 'ÉCART'})"
         elif isinstance(body, dict) and "model_versions" in body:
             detail = f" modèle={body['model_versions']}"
         print(f"{'OK ' if ok else 'KO '} {name:<28} {status} ({ms:.0f} ms){detail}")
@@ -378,6 +455,9 @@ def parser() -> argparse.ArgumentParser:
     s = sub.add_parser("upload-raw")
     s.add_argument("--raw-dir", type=Path, default=ROOT / "data" / "raw")
     s.set_defaults(func=cmd_upload_raw)
+    s = sub.add_parser("upload-site-data")
+    s.add_argument("--site-dir", type=Path, default=ROOT / "data" / "site")
+    s.set_defaults(func=cmd_upload_site_data)
     s = sub.add_parser("upload-processed")
     s.add_argument("--processed-dir", type=Path, default=ROOT / "data" / "processed" / "flights")
     s.set_defaults(func=cmd_upload_processed)
@@ -400,8 +480,10 @@ def parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_approve)
     sub.add_parser("rollback").set_defaults(func=cmd_rollback)
     sub.add_parser("api-key").set_defaults(func=cmd_api_key)
+    sub.add_parser("demo-link").set_defaults(func=cmd_demo_link)
     s = sub.add_parser("smoke-test")
     s.add_argument("--serving-dir", type=Path, default=ROOT / "data" / "serving")
+    s.add_argument("--site-dir", type=Path, default=ROOT / "data" / "site")
     s.set_defaults(func=cmd_smoke_test)
     s = sub.add_parser("check-resources")
     s.add_argument("--cost", action="store_true", help="coût du mois (Cost Explorer, 0,01 USD)")
