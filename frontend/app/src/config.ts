@@ -27,8 +27,12 @@ export const AIRPORT_SHORT: Readonly<Record<AirportCode, string>> = {
  */
 export const RISK_BANDS = { lowBelow: 0.2, highFrom: 0.4 } as const;
 
-/** Horizon de prédiction (minutes) : le risque d'un vol est estimé 2 h avant son départ. */
-export const HORIZON_MIN = 120;
+/** Horizon de prédiction (minutes) : le risque d'un vol est estimé 1 h avant son départ (ADR-0023). */
+export const HORIZON_MIN = 60;
+
+/** Libellés de l'horizon, dérivés de `HORIZON_MIN` (ne pas les écrire en dur ailleurs). */
+export const HORIZON_LABEL = `T-${HORIZON_MIN / 60}h`;
+export const HORIZON_TEXT = HORIZON_MIN === 60 ? "1 hour" : `${HORIZON_MIN / 60} hours`;
 
 /** Retard au-delà duquel un vol compte comme « en retard » (cible du modèle). */
 export const LATE_AFTER_MIN = 15;

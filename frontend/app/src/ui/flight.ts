@@ -1,9 +1,10 @@
-// Fiche d'un vol : résultat réel, risque estimé à T-2h (mots, %, jauge), trois raisons, météo
+// Fiche d'un vol : résultat réel, risque estimé à T-1h (mots, %, jauge), trois raisons, météo
 // utilisée. Partagée par les pages Airports (tout est connu) et Departures (selon l'horloge).
 
 import { formatLivePct, liveErrorText, sameEstimate } from "../api/live";
 import type { LiveCheck, LiveResult } from "../api/live";
 import type { BoardState } from "../data/board";
+import { HORIZON_LABEL, HORIZON_TEXT } from "../config";
 import type { BandCheck, FlightRecord } from "../data/types";
 import { bandPill, riskGauge } from "./charts";
 import { h, icon } from "./dom";
@@ -43,7 +44,7 @@ function outcomeBlock(f: FlightRecord, state: BoardState | undefined): HTMLEleme
 export function riskBlock(f: FlightRecord, ctx: FlightContext): HTMLElement {
   const check = ctx.bandChecks.find((b) => b.band === f.band);
   return h("section", { class: "flight-block", "aria-labelledby": `risk-${f.id}` }, [
-    h("h3", { id: `risk-${f.id}`, text: "Delay risk, 2 hours before departure" }),
+    h("h3", { id: `risk-${f.id}`, text: `Delay risk, ${HORIZON_TEXT} before departure` }),
     h("p", { class: "risk-line" }, [
       bandPill(f.band),
       h("strong", { class: "risk-pct", text: formatPct(f.risk) }),
@@ -104,7 +105,7 @@ export function liveBlock(f: FlightRecord, live: LiveCheck): HTMLElement {
         btn.disabled = false;
       });
   });
-  block.append(h("p", { class: "fine", text: "The model runs again on AWS with the same inputs, known 2 hours before departure." }), btn, out);
+  block.append(h("p", { class: "fine", text: `The model runs again on AWS with the same inputs, known ${HORIZON_TEXT} before departure.` }), btn, out);
   return block;
 }
 
@@ -159,12 +160,12 @@ export function flightDetails(f: FlightRecord, context: FlightContext): HTMLElem
     const box = h("div", { class: "notice" }, [
       h("p", {}, [
         h("strong", { text: "Risk not estimated yet. " }),
-        `It is estimated 2 hours before departure, at ${context.riskAt ?? "T-2h"}.`,
+        `It is estimated ${HORIZON_TEXT} before departure, at ${context.riskAt ?? HORIZON_LABEL}.`,
       ]),
     ]);
     if (context.onJump) {
       const jump = context.onJump;
-      const btn = h("button", { type: "button", class: "btn small", text: `Move the clock to ${context.riskAt ?? "T-2h"}` });
+      const btn = h("button", { type: "button", class: "btn small", text: `Move the clock to ${context.riskAt ?? HORIZON_LABEL}` });
       btn.addEventListener("click", jump);
       box.append(btn);
     }

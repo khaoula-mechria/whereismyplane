@@ -12,16 +12,16 @@ Priorités : **M** = MVP, **O** = optionnel. Les identifiants sont repris dans [
 | FR-02 | Produire la zone processed en Parquet : doublons supprimés, valeurs manquantes et incohérentes traitées, dates normalisées | M |
 | FR-03 | Cataloguer les tables dans Glue et les rendre interrogeables par Athena | M |
 | FR-04 | Produire des agrégats (compagnie, aéroport, itinéraire) dans la zone analytics, avec taille d'échantillon | M |
-| FR-05 | Documenter chaque colonne (sens, type, disponibilité à T-2h) dans [data-dictionary.md](../data-dictionary.md) | M |
+| FR-05 | Documenter chaque colonne (sens, type, disponibilité à T-1h) dans [data-dictionary.md](../data-dictionary.md) | M |
 | FR-26 | Documenter la source exacte et la licence du dataset ; comparer les caractéristiques annoncées aux caractéristiques réelles ([dataset-card.md](../dataset-card.md)) | M |
-| FR-27 | Vérifier que les horodatages météo permettent de reconstruire les observations disponibles à T-2h ; sinon signaler le blocage, sans créer de données artificielles (D-01) | M |
+| FR-27 | Vérifier que les horodatages météo permettent de reconstruire les observations disponibles à T-1h ; sinon signaler le blocage, sans créer de données artificielles (D-01) | M |
 
 ### Machine Learning
 
 | ID | Exigence | Prio |
 |---|---|---|
 | FR-06 | Construire le jeu ML avec la cible `is_delayed` (`dep_delay > 15`) ; `dep_delay` (négatifs conservés) reste une valeur observée pour les statistiques, pas une cible (ADR-0017) | M |
-| FR-07 | N'utiliser que des variables disponibles à T-2h (météo : dernière observation ≤ T-2h, sous condition FR-27) ; statistiques historiques calculées sur les vols antérieurs uniquement ; découpage chronologique adapté à la période réelle du dataset (D-17) | M |
+| FR-07 | N'utiliser que des variables disponibles à T-1h (météo : dernière observation ≤ T-1h, sous condition FR-27) ; statistiques historiques calculées sur les vols antérieurs uniquement ; découpage chronologique adapté à la période réelle du dataset (D-17) | M |
 | FR-08 | Entraîner et comparer trois modèles de **classification** contre une baseline (pas de régression, [ADR-0017](../05-decisions/adr/0017-regression-postponed.md)) | M |
 | FR-09 | Produire les métriques de classification : Precision, Recall, F1, ROC-AUC, PR-AUC, Brier, calibration | M |
 | FR-10 | Choisir le seuil de décision sur la validation en privilégiant le F1-score et en examinant le rappel (D-08, [ADR-0015](../05-decisions/adr/0015-classification-threshold-selection.md)) | M |

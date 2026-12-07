@@ -7,10 +7,10 @@ Flux implémenté : en local (Parquet + DuckDB) et, pour le déploiement de test
 ```mermaid
 flowchart TD
     src[("Parquet NYC Flight Delays and Weather<br/>+ NOAA Global Hourly (CSV)")] -->|"1. ingestion"| raw[("raw/")]
-    raw -->|"2. validation, nettoyage,<br/>météo ≤ T-2h (âge max. 3 h)"| proc[("processed/flights<br/>Parquet partitionné")]
+    raw -->|"2. validation, nettoyage,<br/>météo ≤ T-1h (âge max. 3 h)"| proc[("processed/flights<br/>Parquet partitionné")]
     proc -->|"3. déclaration"| cat["Glue Data Catalog<br/>(projection de partitions)"]
     proc -->|"4. agrégats"| ana[("analytics/<br/>carrier, airport, route")]
-    proc -->|"5. variables T-2h<br/>historique strictement antérieur"| ml[("ml/ml_dataset<br/>+ split")]
+    proc -->|"5. variables T-1h<br/>historique strictement antérieur"| ml[("ml/ml_dataset<br/>+ split")]
     proc -->|"5b. tables de service"| serv[("serving/<br/>observations, routes,<br/>history_daily, replay")]
     ml -->|"6. entraînement, seuil,<br/>contrôle D-22 (validation)"| mdl[("bundle versionné<br/>modèle + serving/, SHA-256")]
     serv --> mdl
@@ -23,21 +23,21 @@ flowchart TD
 
 Dans la conception d'origine (ADR-0007), l'étape 7 déployait un **endpoint SageMaker temporaire** et les statistiques passaient par Athena ; c'est la cible si ADR-0018 est rejetée.
 
-## Où se situe la frontière T-2h
+## Où se situe la frontière T-1h
 
 ```mermaid
 flowchart LR
-    subgraph avant ["Disponible à T-2h : autorisé"]
+    subgraph avant ["Disponible à T-1h : autorisé"]
         a1["compagnie, origine, destination, distance"]
         a2["heure programmée, jour de la semaine"]
-        a3["dernière observation météo ≤ T-2h<br/>(D-01 vérifiée ; au-delà de 3 h : absente, D-20)"]
+        a3["dernière observation météo ≤ T-1h<br/>(D-01 vérifiée ; au-delà de 3 h : absente, D-20)"]
         a4["statistiques des jours précédents uniquement"]
     end
-    subgraph apres ["Connu après T-2h : interdit"]
+    subgraph apres ["Connu après T-1h : interdit"]
         b1["heure réelle de départ"]
         b2["retard réel au départ"]
         b3["heure réelle d'arrivée, retard d'arrivée"]
-        b4["observations météo postérieures à T-2h"]
+        b4["observations météo postérieures à T-1h"]
     end
     avant --> model["Modèle"]
     apres -. bloqué par le test de non-fuite .-> model

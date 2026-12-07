@@ -3,6 +3,7 @@
 
 import { InvalidBaseUrlError } from "../api/settings";
 import type { AppContext } from "../app";
+import { HORIZON_TEXT } from "../config";
 import { aboutOrNull } from "../app";
 import type { AboutFile } from "../data/types";
 import { byId, h } from "./dom";
@@ -11,7 +12,7 @@ import { REASONS_NOTE } from "./flight";
 
 function aboutContent(about: AboutFile | null): HTMLElement[] {
   const intro = h("p", {
-    text: "AeroPulse estimates, two hours before the scheduled departure, the chance that a flight from JFK, Newark or LaGuardia leaves more than 15 minutes late, and shows what influenced each estimate.",
+    text: `AeroPulse estimates, ${HORIZON_TEXT} before the scheduled departure, the chance that a flight from JFK, Newark or LaGuardia leaves more than 15 minutes late, and shows what influenced each estimate.`,
   });
   if (!about) return [intro, h("p", { class: "muted", text: "Details could not be loaded." })];
   const rb = about.risk_bands;
@@ -55,7 +56,7 @@ function aboutContent(about: AboutFile | null): HTMLElement[] {
     h("h3", { text: "Good to know" }),
     h("ul", { class: "plain" }, [
       h("li", { text: "An estimate is a probability, not a promise." }),
-      h("li", { text: "The model only uses what is known 2 hours before departure: schedule, airline, route, the last weather report and recent delays." }),
+      h("li", { text: `The model only uses what is known ${HORIZON_TEXT} before departure: schedule, airline, route, the last weather report and recent delays.` }),
       h("li", { text: REASONS_NOTE }),
       h("li", { text: "The assistant only quotes numbers returned by its tools; it cannot run free queries on the data." }),
     ]),

@@ -1,5 +1,7 @@
 # Analyse exploratoire des données (EDA) — horizon T-2h
 
+> **Horizon modifié le 2026-12-07** : le projet prédit désormais à **T-1h** ([ADR-0023](../05-decisions/adr/0023-horizon-t-minus-1h.md)). Ce document décrit des analyses et des mesures faites **à T-2h** ; elles sont conservées comme historique, sans réécriture.
+
 > Date : 2026-11-18. **Périmètre : entraînement (2023-01 → 2024-06, 621 512 vols) et validation (2024-07 → 2024-12, 205 657 vols) uniquement.** Le jeu de test 2025 a déjà servi une fois (T4.6) : ses étiquettes n'ont pas été lues ici. Les scripts sont dans [scripts/eda/](../../scripts/eda/README.md) ; les graphiques dans [eda/](eda/).
 >
 > Statut : **analyse et expériences terminées ; intégration des nouvelles variables en attente de décision** (voir §7).

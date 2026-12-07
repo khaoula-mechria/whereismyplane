@@ -1,4 +1,4 @@
-"""Construction de ``ml_dataset`` (T3.8) : variables T-2h + cibles + découpage.
+"""Construction de ``ml_dataset`` (T3.8) : variables T-1h + cibles + découpage.
 
 Une seule implémentation, partagée entre entraînement et service (CMP-05). Le contrat de variables
 (``config.FEATURE_COLUMNS``) est vérifié contre les colonnes interdites avant toute écriture.

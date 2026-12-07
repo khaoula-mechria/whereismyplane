@@ -25,6 +25,13 @@ class Predictor:
         meta = json.loads((release_dir / "meta.json").read_text(encoding="utf-8"))
         if meta["feature_columns"] != list(config.FEATURE_COLUMNS):
             raise ValueError("le contrat de variables a changé depuis l'entraînement du modèle")
+        horizon = config.PREDICTION_HORIZON.total_seconds() / 3600
+        if meta.get("horizon_hours") != horizon:
+            # ADR-0023 : un modèle T-2h ne doit pas recevoir des variables calculées à T-1h.
+            raise ValueError(
+                f"modèle entraîné pour l'horizon {meta.get('horizon_hours')} h, "
+                f"service à {horizon:g} h"
+            )
         self.threshold = float(self.manifest["threshold"])
         self.model_version = str(self.manifest["model_version"])
         self._dtypes = {c: pd.CategoricalDtype(v) for c, v in meta["categories"].items()}

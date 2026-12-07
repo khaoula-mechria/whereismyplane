@@ -1,5 +1,7 @@
 # Dictionnaire de données
 
+> **Horizon modifié le 2026-12-07** : le projet prédit désormais à **T-1h** ([ADR-0023](05-decisions/adr/0023-horizon-t-minus-1h.md)). Ce document décrit des analyses et des mesures faites **à T-2h** ; elles sont conservées comme historique, sans réécriture. Les colonnes « recalculer » ont maintenant le bon instant de coupure, mais restent recalculées depuis NOAA (même observation pour 95,2 % des vols ; SPECI et pression en plus).
+
 > Statut : **dictionnaire de référence du schéma Mostly Right (33 colonnes, vérifié via le catalogue public et l'échantillon de 500 lignes) + correspondance avec les champs BTS/NOAA.** Le dictionnaire du dataset **reconstruit** sera finalisé en T1.3 après construction (ADR-0016). Les statistiques de valeurs manquantes ci-dessous portent sur l'échantillon d'un seul jour (2023-01-01), pas sur l'ensemble.
 
 Légende **Disponible à T-2h** : **oui** (connu à T-2h) · **non** (connu après : résultat, interdit comme variable) · **recalculer** (la colonne existe mais est calculée avec un cutoff de T-1h dans le dataset ; à reconstruire à T-2h). Sources : catalogue public https://mostlyright.md/api/v2/public/datasets/nyc-flight-delays-and-weather-januaryjuly-2025, échantillon public, pages BTS, fichiers NOAA. Types = « logical_type » du catalogue ; l'API anonyme renvoie la plupart des nombres sous forme de chaînes.

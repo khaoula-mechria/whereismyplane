@@ -60,7 +60,7 @@ Deux modes d'entrée (D-02, tranchée) :
 
 **Rejeu d'un vol de la période de test** : `{ "flight_id": "…" }`.
 
-Dans les deux cas, la météo est la dernière observation historique ≤ T-2h (D-01). Si la reconstruction est impossible pour le dataset ([dataset-card.md](../dataset-card.md)), la route répond `503 weather_unavailable` ou le mode est désactivé ; aucune météo n'est inventée. En saisie manuelle, l'origine doit appartenir à la liste d'aéroports du dataset vérifié (`/v1/meta`).
+Dans les deux cas, la météo est la dernière observation historique ≤ T-1h (D-01). Si la reconstruction est impossible pour le dataset ([dataset-card.md](../dataset-card.md)), la route répond `503 weather_unavailable` ou le mode est désactivé ; aucune météo n'est inventée. En saisie manuelle, l'origine doit appartenir à la liste d'aéroports du dataset vérifié (`/v1/meta`).
 
 Sortie : voir l'exemple de [use-cases.md](../01-planning/use-cases.md#uc-02--prédire-un-retard) (champs `delay_probability`, `is_delayed_predicted`, `threshold`, `model_versions`, `explanation`, `disclaimer`).
 
@@ -91,7 +91,7 @@ Historique de conversation : géré côté client (envoyé avec la requête), sa
 | 404 | `not_found` | Entité inconnue |
 | 429 | `rate_limited` | Limitation de débit |
 | 503 | `model_unavailable` | Endpoint SageMaker arrêté (cas normal hors démonstration) ou indisponible |
-| 503 | `weather_unavailable` | Météo à T-2h non reconstructible pour l'entrée demandée |
+| 503 | `weather_unavailable` | Météo à T-1h non reconstructible pour l'entrée demandée |
 | 504 | `timeout` | Dépassement de délai |
 
 ## 3. Outils de l'assistant

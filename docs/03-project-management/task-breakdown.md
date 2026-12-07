@@ -34,7 +34,7 @@ Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et
 |---|---|---|---|---|---|
 | T1.1 | **(Après approbation de D-18)** Lire et consigner les licences/conditions d'usage BTS et NOAA ; télécharger les 31 archives BTS et les 9 CSV NOAA ; consigner URL, tailles, sommes de contrôle ([data-acquisition-study.md](../data-acquisition-study.md) §5) | D-18 approuvée | P0 | Manifeste de sources + [dataset-card.md](../dataset-card.md) complétée | AC-23, A-02 levée, R-15, R-20 |
 | T1.2 | Profiler les sources : schéma, volumétrie mensuelle, couverture NOAA 2025, nulls, doublons ; comparer aux valeurs annoncées par Mostly Right (1 056 897 vols, 33 variables, JFK/EWR/LGA, 2023-01 → 2025-07) ; test de réplication sur l'échantillon public (2023-01-01) | T1.1 | P0 | Notebook/rapport | U-01 levée, AC-23 |
-| T1.3 | Compléter [data-dictionary.md](../data-dictionary.md) avec « disponible à T-2h ? » par colonne | T1.2 | P0 | Dictionnaire | AC-01 |
+| T1.3 | Compléter [data-dictionary.md](../data-dictionary.md) avec « disponible à T-1h ? » par colonne | T1.2 | P0 | Dictionnaire | AC-01 |
 | T1.4 | Analyser la distribution de `dep_delay`, la prévalence des retards > 15 min, la couverture par compagnie/itinéraire (nombre de combinaisons sous 30 vols) | T1.2 | P0 | Synthèse | R-04, R-17 chiffrés |
 | T1.5 | Vérifier la faisabilité de D-01 (test de [dataset-card.md](../dataset-card.md) §4) ; mettre à jour ADR-0009 ; **si impossible : signaler le blocage, aucune donnée artificielle** | T1.3 | P0 | Rapport de faisabilité + ADR-0009 | AC-24, **G1** |
 | T1.6 | Définir la clé de vol, la gestion des fuseaux horaires et la plage de données exposée | T1.3 | P0 | Note de conception | Utilisée en WP2 |
@@ -59,7 +59,7 @@ Blocages levés : T1.1–T1.6 et WP2 (données acquises le 2026-11-13) ; T3.4 et
 | T3.1 | Contrat de variables : autorisées / interdites, par colonne | T1.5 | P0 | Liste dans `config` | Source unique |
 | T3.2 | Construire les cibles `is_delayed` et `dep_delay` | T2.5 | P0 | Fonction + tests | FR-06 |
 | T3.3 | Variables de base : compagnie, origine/destination, itinéraire, distance, heure, jour | T3.1 | P0 | Module `features/` | FR-07 |
-| T3.4 | Jointure météo « as-of » : dernière observation ≤ T-2h (D-01, **uniquement si AC-24 est satisfait**) | T3.1, T1.5 | P0 | Variables météo | Aucune observation > T-2h |
+| T3.4 | Jointure météo « as-of » : dernière observation ≤ T-1h (D-01, **uniquement si AC-24 est satisfait**) | T3.1, T1.5 | P0 | Variables météo | Aucune observation > T-1h |
 | T3.5 | Statistiques historiques strictement antérieures | T3.3 | P0 | Variables | AC-04 |
 | T3.6 | Découpage chronologique : entraînement 2023 + partie de 2024, validation fin 2024, test 2025 ; **dates exactes fixées d'après la couverture réelle** (D-17) | T3.3, T1.2 | P0 | Dates documentées | ADR-0004 appliquée |
 | T3.7 | Test de non-fuite et tests de cas construits | T3.4, T3.5 | P0 | `test_leakage` | AC-03, AC-04 ; **G2** |

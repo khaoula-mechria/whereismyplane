@@ -1,5 +1,5 @@
 // Page My flight (porte de l'avion) : on cherche son vol dans le tableau des départs de l'aéroport
-// choisi et on obtient une carte d'embarquement avec le risque estimé 2 h avant le départ, les
+// choisi et on obtient une carte d'embarquement avec le risque estimé 1 h avant le départ, les
 // trois raisons et la météo utilisée. Le résultat réel reste replié sous « What happened ».
 
 import type { AppContext, Page, RiskScale } from "../app";

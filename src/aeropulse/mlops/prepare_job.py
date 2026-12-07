@@ -1,7 +1,7 @@
 """Étape « Prepare » du pipeline SageMaker (Processing) : données brutes -> jeu ML + tables.
 
 Réutilise **sans le modifier** le code local testé : ``data.pipeline`` (validation, nettoyage,
-météo ≤ T-2h, Parquet partitionné, agrégats), ``features.build`` (variables T-2h, cibles,
+météo ≤ T-1h, Parquet partitionné, agrégats), ``features.build`` (variables T-1h, cibles,
 découpage chronologique) et ``data.serving_tables`` (tables de service, table de rejeu).
 
 Sorties (une par dossier, envoyées vers S3 par SageMaker en fin de job) :

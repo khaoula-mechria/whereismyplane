@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from aeropulse import config
 from aeropulse.data import weather
 
 
@@ -31,6 +32,11 @@ def _flights(dep: str, origin: str = "JFK") -> pd.DataFrame:
     return pd.DataFrame({"origin": [origin], "scheduled_departure_utc": pd.to_datetime([dep])})
 
 
+def _dep(cutoff: str) -> str:
+    """Départ programmé dont l'instant de coupure (horizon de ``config``) vaut ``cutoff``."""
+    return str(pd.Timestamp(cutoff) + config.PREDICTION_HORIZON)
+
+
 def test_decode_units_and_missing() -> None:
     out = weather.decode_observations(_raw())
     assert out["temperature_c"].iloc[0] == pytest.approx(5.6)
@@ -43,15 +49,15 @@ def test_decode_units_and_missing() -> None:
 
 
 def test_asof_takes_last_observation_not_after_cutoff() -> None:
-    # départ 03:30 -> cutoff 01:30 -> dernière observation <= 01:30 : celle de 00:51
-    out = weather.join_weather_at_cutoff(_flights("2024-01-01T03:30:00"), _obs())
+    # cutoff 01:30 -> dernière observation <= 01:30 : celle de 00:51
+    out = weather.join_weather_at_cutoff(_flights(_dep("2024-01-01T01:30:00")), _obs())
     assert out["weather_observed_utc"].iloc[0] == pd.Timestamp("2024-01-01T00:51:00")
     assert out["weather_age_minutes"].iloc[0] == pytest.approx(39)
     weather.assert_no_future_weather(out)
 
 
 def test_asof_exact_cutoff_is_included() -> None:
-    out = weather.join_weather_at_cutoff(_flights("2024-01-01T03:51:00"), _obs())
+    out = weather.join_weather_at_cutoff(_flights(_dep("2024-01-01T01:51:00")), _obs())
     assert out["weather_observed_utc"].iloc[0] == pd.Timestamp("2024-01-01T01:51:00")
 
 
@@ -63,7 +69,7 @@ def test_other_airport_gets_no_weather() -> None:
 
 def test_max_age_masks_old_observation() -> None:
     out = weather.join_weather_at_cutoff(
-        _flights("2024-01-01T03:30:00"), _obs(), max_age=pd.Timedelta(minutes=30)
+        _flights(_dep("2024-01-01T01:30:00")), _obs(), max_age=pd.Timedelta(minutes=30)
     )
     assert out["weather_observed_utc"].isna().all()
 
@@ -77,3 +83,10 @@ def test_assert_no_future_weather_detects_leak() -> None:
     )
     with pytest.raises(ValueError):
         weather.assert_no_future_weather(bad)
+
+
+def test_observation_one_minute_after_cutoff_is_never_used() -> None:
+    # Non-fuite à l'horizon T-1h : l'observation de 01:51 n'est pas connue à 01:50.
+    out = weather.join_weather_at_cutoff(_flights(_dep("2024-01-01T01:50:00")), _obs())
+    assert out["weather_observed_utc"].iloc[0] == pd.Timestamp("2024-01-01T00:51:00")
+    weather.assert_no_future_weather(out)

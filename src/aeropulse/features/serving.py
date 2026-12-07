@@ -1,6 +1,6 @@
-"""Variables T-2h pour un vol saisi (service de prédiction, T7.3, R-18).
+"""Variables T-1h pour un vol saisi (service de prédiction, T7.3, R-18).
 
-Réutilise le code partagé de ``features/`` et de ``data/weather`` (jointure as-of ≤ T-2h,
+Réutilise le code partagé de ``features/`` et de ``data/weather`` (jointure as-of ≤ T-1h,
 variables calendaires, écart de point de rosée) ; seul l'historique est recalculé depuis des
 agrégats quotidiens, avec la **même règle** qu'à l'entraînement (jours précédents uniquement,
 fenêtre de ``config.HISTORY_WINDOW_DAYS``, NaN sous ``config.MIN_SAMPLE_SIZE`` vols). La parité

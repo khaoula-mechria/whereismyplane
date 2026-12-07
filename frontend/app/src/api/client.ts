@@ -17,7 +17,7 @@ export interface ClientDeps {
 
 export interface ApiClient {
   chat(message: string): Promise<ChatResponse>;
-  /** Risque d'un vol de l'export recalculé par l'API (mode rejeu : mêmes variables T-2h). */
+  /** Risque d'un vol de l'export recalculé par l'API (mode rejeu : mêmes variables T-1h). */
   predict(flightId: string): Promise<PredictResponse>;
 }
 

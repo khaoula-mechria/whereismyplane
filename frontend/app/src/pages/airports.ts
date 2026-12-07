@@ -4,7 +4,7 @@
 
 import type { AppContext, Page } from "../app";
 import { aboutOrNull, failure, loading, riskScale } from "../app";
-import { AIRPORT_CODES } from "../config";
+import { AIRPORT_CODES, HORIZON_LABEL, HORIZON_TEXT } from "../config";
 import type { AirportCode } from "../config";
 import type { AirportStats, FlightRecord, GroupRow, NamesFile, RateBlock } from "../data/types";
 import { routeHash } from "../router";
@@ -130,7 +130,7 @@ export function createAirportsPage(ctx: AppContext): Page {
     });
     return h("div", { class: "table-wrap" }, [
       h("table", { class: "table" }, [
-        h("thead", {}, [h("tr", {}, ["Date", "Time", "Flight", "To", "Actual", "Risk at T-2h"].map((c) => h("th", { scope: "col", text: c })))]),
+        h("thead", {}, [h("tr", {}, ["Date", "Time", "Flight", "To", "Actual", `Risk at ${HORIZON_LABEL}`].map((c) => h("th", { scope: "col", text: c })))]),
         h("tbody", {}, rows),
       ]),
     ]);
@@ -156,7 +156,7 @@ export function createAirportsPage(ctx: AppContext): Page {
           flights.length
             ? h("div", {}, [
                 flightTable(airport, month, airline, flights),
-                h("p", { class: "fine", text: "Pick a flight to see what the model expected 2 hours before departure, and why." }),
+                h("p", { class: "fine", text: `Pick a flight to see what the model expected ${HORIZON_TEXT} before departure, and why.` }),
               ])
             : h("p", { class: "muted", text: "No flight to show for this period." }),
         ),

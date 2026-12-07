@@ -62,7 +62,7 @@ L'IA générative suit l'**approche hybride** [Confirmé, [ADR-0001](../05-decis
 | Démarrage à froid Lambda et endpoints | Latence à la première requête | Mesurer ; accepter pour le MVP, documenter |
 | Calcul SHAP | Où l'exécuter ? | Tranché (D-06), puis modifié par ADR-0018 (acceptée le 2026-11-25) : dans la Lambda, avec le modèle servi |
 | Cohérence des variables entre entraînement et inférence | Biais d'entraînement/service | Une seule bibliothèque de variables partagée par l'entraînement et le backend |
-| Météo à T-2h | Horodatages peut-être inexploitables ; décalage entre entraînement et usage | [ADR-0009](../05-decisions/adr/0009-weather-at-t2h.md) (acceptée sous condition), [dataset-card.md](../dataset-card.md) |
+| Météo à T-1h | Horodatages peut-être inexploitables ; décalage entre entraînement et usage | [ADR-0009](../05-decisions/adr/0009-weather-at-t2h.md) (acceptée sous condition), [dataset-card.md](../dataset-card.md) |
 | Modèle Bedrock | Disponibilité, Tool Calling, coût en `us-east-1` | [ADR-0012](../05-decisions/adr/0012-bedrock-model-selection.md) (en attente de vérification) |
 | Budget | Dépassement de 100 USD/mois | [cost-estimate.md](../04-quality/cost-estimate.md), R-05 |
 

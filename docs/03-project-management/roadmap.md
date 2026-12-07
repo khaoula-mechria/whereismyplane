@@ -24,9 +24,9 @@ Mise à jour du 2026-11-23 ; le détail vivant est dans [PROGRESS.md](../PROGRES
 
 | Horizon | Éléments |
 |---|---|
-| **Fait (local)** | R0 et R1 : données acquises et profilées, pipeline de préparation, variables T-2h, test de non-fuite, modèle de classification évalué une fois sur le test (G3 : go) |
+| **Fait (local)** | R0 et R1 : données acquises et profilées, pipeline de préparation, variables T-1h, test de non-fuite, modèle de classification évalué une fois sur le test (G3 : go) |
 | **Maintenant** | R2 : pipeline SageMaker et CDK implémentés, **non déployés** ; D-23 acceptée le 2026-11-25 ([ADR-0018](../05-decisions/adr/0018-aws-test-deployment-architecture.md)) ; compte AWS en cours d'activation. R3 : API implémentée ; dashboard React (T7.5–T7.7) ; assistant en version de test, modèle Bedrock à choisir (ADR-0012) |
-| **Ensuite** | Mesures réelles sur AWS (T6.3, T6.7, T7.8), évaluation de l'assistant (T8.7–T8.8), décision sur le réentraînement T-2h ([eda-report.md](../04-quality/eda-report.md) §10) |
+| **Ensuite** | Mesures réelles sur AWS (T6.3, T6.7, T7.8), évaluation de l'assistant (T8.7–T8.8), décision sur le réentraînement T-1h ([eda-report.md](../04-quality/eda-report.md) §10) |
 | **Plus tard** | R4 : RAG, suivi de dérive |
 | **Extensions (non planifiées)** | Flux simulés, données récentes, rapports PDF, monitoring avancé, authentification utilisateur |
 

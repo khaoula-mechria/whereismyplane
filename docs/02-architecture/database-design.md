@@ -1,6 +1,6 @@
 # Conception des données
 
-Le projet n'a pas de base de données transactionnelle en MVP [Proposé] : le « modèle de données » est celui du **lac S3**, décrit dans Glue et interrogé par Athena. Dataset : NYC Flight Delays and Weather 2023–2025 (1 056 897 vols, 33 colonnes, **vérifiés** par profilage le 2026-11-13, [dataset-card.md](../dataset-card.md), [data-dictionary.md](../data-dictionary.md)) ; la météo vient d'une source séparée, NOAA Global Hourly, jointe à T-2h ([ADR-0009](../05-decisions/adr/0009-weather-at-t2h.md)). Les sections 1 à 5 décrivent la **conception d'origine**, à colonnes indicatives ; la section 0 décrit ce qui est implémenté. Diagramme : [er-diagram.md](diagrams/er-diagram.md).
+Le projet n'a pas de base de données transactionnelle en MVP [Proposé] : le « modèle de données » est celui du **lac S3**, décrit dans Glue et interrogé par Athena. Dataset : NYC Flight Delays and Weather 2023–2025 (1 056 897 vols, 33 colonnes, **vérifiés** par profilage le 2026-11-13, [dataset-card.md](../dataset-card.md), [data-dictionary.md](../data-dictionary.md)) ; la météo vient d'une source séparée, NOAA Global Hourly, jointe à T-1h ([ADR-0009](../05-decisions/adr/0009-weather-at-t2h.md)). Les sections 1 à 5 décrivent la **conception d'origine**, à colonnes indicatives ; la section 0 décrit ce qui est implémenté. Diagramme : [er-diagram.md](diagrams/er-diagram.md).
 
 ## 0. Tables implémentées
 
@@ -9,7 +9,7 @@ En local sous `data/` (jamais versionné) ; dans le déploiement de test ([ADR-0
 | Local | S3 (bucket de données) | Contenu | Produit par |
 |---|---|---|---|
 | `data/raw/` | `raw/` | Parquet Mostly Right, CSV NOAA par année, `manifest.json` | dépôt manuel ; `aeropulse_aws.py upload-raw` |
-| `data/processed/flights/year=/month=/` | `processed/flights/` | Vols nettoyés, météo ≤ T-2h jointe, `ml_eligible`, `is_delayed` ; table Glue/Athena `flights` | `data.pipeline` (étape `Prepare`) |
+| `data/processed/flights/year=/month=/` | `processed/flights/` | Vols nettoyés, météo ≤ T-1h jointe, `ml_eligible`, `is_delayed` ; table Glue/Athena `flights` | `data.pipeline` (étape `Prepare`) |
 | `data/analytics/{carrier,airport,route}.parquet` | `runs/<exécution>/` | Agrégats sur toute la période (`n_flights`, `n_scored`, `n_delayed`, `period_start`, `period_end`…) | `analytics.engine.export_aggregates` |
 | `data/ml/ml_dataset.parquet` | `runs/<exécution>/` | Variables `config.FEATURE_COLUMNS`, cibles, `split` | `features.build` |
 | `data/ml/models/`, `data/ml/release/` | `runs/<exécution>/model/` (`model.tar.gz` = bundle) | Modèle figé et rapports ; export versionné (`manifest.json`, SHA-256) | `models.final`, `models.release` (étape `Train`) |
@@ -40,7 +40,7 @@ Buckets séparés par rôle (données, artefacts, frontend, résultats Athena) p
 | `weather_obs` | 1 observation par aéroport et heure | (`airport`, `obs_time`) | température, vent, visibilité, précipitations, etc. (liste réelle à confirmer) |
 | `airports` | 1 aéroport | `airport_code` | code, nom, ville, fuseau horaire |
 | `airlines` | 1 compagnie | `airline_code` | code, nom |
-| `ml_dataset` | 1 vol, vu à T-2h | `flight_id` | variables disponibles à T-2h, `is_delayed`, `dep_delay`, `split` (train/val/test) |
+| `ml_dataset` | 1 vol, vu à T-1h | `flight_id` | variables disponibles à T-1h, `is_delayed`, `dep_delay`, `split` (train/val/test) |
 | `agg_airline_delay` | compagnie × période | (`airline_code`, `period`) | nb vols, taux de retard, retard moyen/médian |
 | `agg_airport_delay` | aéroport × période | (`airport_code`, `period`) | idem |
 | `agg_route_delay` | itinéraire × période | (`origin`, `destination`, `period`) | idem |
@@ -49,7 +49,7 @@ Toute table agrégée contient `n_flights` pour appliquer le seuil minimal de 30
 
 ## 3. Règles
 
-- **Fuseaux horaires** : heures stockées en UTC avec le fuseau de l'aéroport conservé ; T-2h calculé sur l'heure programmée [Hypothèse : à confirmer selon les données].
+- **Fuseaux horaires** : heures stockées en UTC avec le fuseau de l'aéroport conservé ; T-1h calculé sur l'heure programmée [Hypothèse : à confirmer selon les données].
 - **Partitionnement** : par mois (`year`, `month`) pour `flights_clean` (une trentaine de partitions environ si la couverture annoncée se confirme) ; l'intérêt est réel surtout pour les filtres par période. Pas de sur-partitionnement : le volume reste modeste. Le choix définitif dépend de la volumétrie réelle (T1.2) et du coût Athena ([cost-estimate.md](../04-quality/cost-estimate.md)).
 - **Colonnes interdites pour le ML** : maintenues dans un fichier de configuration unique ; la table `ml_dataset` ne les contient pas (voir [ADR-0003](../05-decisions/adr/0003-t-minus-2h-horizon.md)).
 - **Immuabilité** : raw est en écriture unique ; processed et analytics sont reconstructibles depuis raw.

@@ -4,6 +4,7 @@
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { HORIZON_LABEL } from "../config";
 import {
   CABIN,
   COCKPIT,
@@ -24,7 +25,7 @@ export interface CockpitDisplay {
   flight: string;
   /** Heure locale programmée, « 05:15 ». */
   time: string;
-  /** Risque estimé par le modèle à T-2h (0 à 1). */
+  /** Risque estimé par le modèle à T-1h (0 à 1). */
   risk: number;
   band: "low" | "medium" | "high";
 }
@@ -163,7 +164,7 @@ function drawDisplay(ctx: CanvasRenderingContext2D, info: CockpitDisplay | null)
   ctx.fillStyle = "#5cc8ff";
   ctx.font = "600 26px system-ui, 'Segoe UI', sans-serif";
   ctx.textBaseline = "top";
-  ctx.fillText("AEROPULSE · RISK AT T-2h", 24, 20);
+  ctx.fillText(`AEROPULSE · RISK AT ${HORIZON_LABEL}`, 24, 20);
   if (!info) {
     ctx.fillStyle = "#c6d2e1";
     ctx.font = "700 50px system-ui, 'Segoe UI', sans-serif";

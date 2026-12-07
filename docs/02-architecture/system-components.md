@@ -9,8 +9,8 @@ Deux niveaux sont distingués ci-dessous : la **conception d'origine** (colonne 
 ```
 src/aeropulse/
   config.py      constantes : seuil 15 min, horizon 2 h, colonnes interdites, dates de découpage, cibles D-22
-  data/          acquisition, validation, nettoyage, météo ≤ T-2h, tables de service
-  features/      variables T-2h, statistiques historiques, cibles, découpage (entraînement et service)
+  data/          acquisition, validation, nettoyage, météo ≤ T-1h, tables de service
+  features/      variables T-1h, statistiques historiques, cibles, découpage (entraînement et service)
   models/        baselines, entraînement, évaluation, seuil, explicabilité, contrôle qualité, export
   analytics/     requêtes paramétrées (SQL) et moteur DuckDB pour les statistiques
   mlops/         bundle de service, jobs SageMaker, promotion, garde-fou des endpoints (ADR-0018)
@@ -35,7 +35,7 @@ Il n'y a pas de dossier `pipelines/glue/` : aucun job ETL Glue n'est écrit (la 
 | CMP-02 | Nettoyage et validation | Doublons, valeurs manquantes, dates, contrôles de schéma | raw → processed (Parquet) | Glue PySpark à l'origine ; implémenté en pandas/DuckDB, exécuté en SageMaker Processing (ADR-0018) | `data/validate.py`, `data/clean.py`, `data/weather.py`, `data/pipeline.py` | FR-02, NFR-08 |
 | CMP-03 | Catalogue | Déclarer les tables et partitions | processed, analytics → tables Athena | Glue Data Catalog | `infra/stacks/data_stack.py` (table `flights`, projection de partitions) | FR-03 |
 | CMP-04 | Agrégation analytique | Calculer agrégats par compagnie, aéroport, itinéraire avec taille d'échantillon | processed → analytics | Athena (CTAS) / Glue à l'origine ; implémenté avec DuckDB, même SQL pour les requêtes nommées Athena | `analytics/queries.py`, `analytics/engine.py` | FR-04 |
-| CMP-05 | Ingénierie de variables | Variables T-2h, statistiques historiques ordonnées dans le temps, cibles | processed → ML dataset | Python partagé | `features/` (`build.py` à l'entraînement, `serving.py` au service) | FR-06, FR-07 |
+| CMP-05 | Ingénierie de variables | Variables T-1h, statistiques historiques ordonnées dans le temps, cibles | processed → ML dataset | Python partagé | `features/` (`build.py` à l'entraînement, `serving.py` au service) | FR-06, FR-07 |
 | CMP-06 | Entraînement et évaluation | Entraîner 3 modèles de classification (régression reportée, ADR-0017), métriques, choix du seuil | ML dataset → modèles + rapport | scikit-learn, XGBoost ; SageMaker en cloud | `models/baselines.py`, `train.py`, `tune.py`, `final.py`, `final_evaluation.py`, `quality.py`, `release.py` | FR-08 à FR-10 |
 | CMP-07 | Explicabilité | Valeurs SHAP par prédiction et globales | modèle + entrée → contributions | SHAP (contributions exactes de XGBoost) | `models/explain.py`, `models/predict.py` | FR-11 |
 | CMP-08 | Pipeline MLOps | Orchestrer préparation, entraînement, contrôle qualité, enregistrement | ML dataset → Model Registry | SageMaker Pipelines | `pipelines/sagemaker/pipeline.py`, `mlops/*_job.py`, `mlops/promote.py`, `infra/stacks/ml_stack.py` | FR-12 |

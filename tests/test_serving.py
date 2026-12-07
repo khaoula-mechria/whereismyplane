@@ -18,14 +18,21 @@ from aeropulse.features.serving import (
     OutOfCoverageError,
 )
 
+REQUEST: dict[str, Any] = {
+    "airline": "aa",
+    "origin": "jfk",
+    "destination": "lax",
+    "scheduled_departure": "2024-03-14T08:30:00-04:00",  # 12:30 UTC
+}
+CUTOFF = pd.Timestamp("2024-03-14T12:30:00") - config.PREDICTION_HORIZON
+
 
 def _tables(tmp_path: Path) -> Path:
     obs = pd.DataFrame(
         {
             "airport": ["JFK", "JFK", "JFK"],
-            "observed_utc": pd.to_datetime(
-                ["2024-03-14T10:51:00", "2024-03-14T11:51:00", "2024-03-14T12:51:00"]
-            ),
+            # Relatives à la coupure de REQUEST (12:30 UTC - horizon) : +21, +81 et +141 min.
+            "observed_utc": [CUTOFF + pd.Timedelta(minutes=m) for m in (21, 81, 141)],
             "temperature_c": [5.0, 6.0, 7.0],
             "dewpoint_c": [1.0, 2.0, 3.0],
             "wind_speed_mps": [3.0, 4.0, 5.0],
@@ -58,15 +65,7 @@ def _tables(tmp_path: Path) -> Path:
     return tmp_path
 
 
-REQUEST: dict[str, Any] = {
-    "airline": "aa",
-    "origin": "jfk",
-    "destination": "lax",
-    "scheduled_departure": "2024-03-14T08:30:00-04:00",  # 12:30 UTC -> cutoff 10:30 UTC
-}
-
-
-def test_features_follow_contract_and_t2h_rules(tmp_path: Path) -> None:
+def test_features_follow_contract_and_horizon_rules(tmp_path: Path) -> None:
     builder = FeatureBuilder(_tables(tmp_path))
     x = builder.build(REQUEST)
     assert list(x.columns) == list(config.FEATURE_COLUMNS)
@@ -74,7 +73,7 @@ def test_features_follow_contract_and_t2h_rules(tmp_path: Path) -> None:
     assert row["departure_hour"] == 8 and row["month"] == 3
     assert row["day_of_week"] == 4  # jeudi, convention du jeu : lundi = 1
     assert row["route"] == "JFK-LAX" and row["distance_miles"] == 2475.0
-    # Cutoff 10:30 UTC : la plus récente observation <= cutoff n'existe pas (première à 10:51).
+    # Aucune observation <= cutoff (la première arrive 21 min après).
     assert bool(row["weather_missing"]) and pd.isna(row["temperature_c"])
     # 28 jours précédents, 40 vols et 10 retards par jour -> 0,25 ; le jour même est exclu.
     assert row["carrier_delay_rate_28d"] == pytest.approx(0.25)
@@ -83,9 +82,9 @@ def test_features_follow_contract_and_t2h_rules(tmp_path: Path) -> None:
 
 def test_weather_is_last_observation_not_after_cutoff(tmp_path: Path) -> None:
     builder = FeatureBuilder(_tables(tmp_path))
-    late = {**REQUEST, "scheduled_departure": "2024-03-14T10:00:00-04:00"}  # cutoff 12:00 UTC
+    late = {**REQUEST, "scheduled_departure": "2024-03-14T10:00:00-04:00"}  # cutoff + 90 min
     row = builder.build(late).iloc[0]
-    assert row["temperature_c"] == 6.0  # observation de 11:51, jamais celle de 12:51
+    assert row["temperature_c"] == 6.0  # observation de cutoff + 81 min, jamais celle de + 141
     assert row["weather_age_minutes"] == 9
     assert not bool(row["weather_missing"])
 

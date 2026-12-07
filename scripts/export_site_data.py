@@ -294,8 +294,11 @@ def assistant_answers(stats: dict[str, Any], flights: pd.DataFrame) -> list[dict
     hours = [int(h) for h in by_hour.index.tolist()]
     early, late_h = min(hours), max(hours, key=lambda h: float(by_hour.loc[h]))
 
+    horizon_h = int(config.PREDICTION_HORIZON.total_seconds() // 3600)
+    label = f"T-{horizon_h}h"
+    in_words = "one hour" if horizon_h == 1 else f"{horizon_h} hours"
     index = rag.build_index(ROOT, secret_check=secret_labels)
-    hit = index.search("horizon de prédiction T-2h", 1)[0]
+    hit = index.search(f"horizon de prédiction {label}", 1)[0]
     return [
         {
             "question": "Which airline has the most delays at JFK?",
@@ -322,11 +325,11 @@ def assistant_answers(stats: dict[str, Any], flights: pd.DataFrame) -> list[dict
             "sources": [{"label": "Flight statistics, delay rate by hour, all three airports"}],
         },
         {
-            "question": "What does 'T-2h' mean?",
+            "question": f"What does '{label}' mean?",
             "answer": (
-                "T-2h means the risk is estimated two hours before the scheduled departure, "
-                "using only what is known at that moment: schedule, airline, route, "
-                "the last weather report and the delays already observed."
+                f"{label} means the risk is estimated {in_words} before the scheduled "
+                "departure, using only what is known at that moment: schedule, airline, route, "
+                "the last weather report and the delay rates of the previous 28 days."
             ),
             "origin": "documents",
             "sources": [{"label": hit.passage.title, "path": hit.passage.path}],

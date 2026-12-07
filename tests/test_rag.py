@@ -31,6 +31,7 @@ import build_lambda_context as blc  # noqa: E402
 import build_rag_index  # noqa: E402
 
 ADR_0003 = "docs/05-decisions/adr/0003-t-minus-2h-horizon.md"
+ADR_0023 = "docs/05-decisions/adr/0023-horizon-t-minus-1h.md"
 
 
 def no_secret(_text: str) -> list[str]:
@@ -162,7 +163,7 @@ def test_tokenize_normalizes_french_and_project_identifiers() -> None:
 @pytest.mark.parametrize(
     ("query", "expected"),
     [
-        ("qu'est-ce que l'horizon T-2h ?", ADR_0003),
+        ("qu'est-ce que l'horizon T-1h ?", ADR_0023),
         ("Pourquoi le LLM n'a pas de SQL libre ?", "docs/05-decisions/adr/0008-llm-no-free-sql.md"),
         ("météo disponible à T-2h", "docs/05-decisions/adr/0009-weather-at-t2h.md"),
     ],
@@ -238,12 +239,12 @@ def test_tool_returns_documentation_passages(
     analytics: Analytics, docs_index: rag.DocumentIndex
 ) -> None:
     out = _registry(analytics, docs_index).call(
-        "search_documentation", {"query": "qu'est-ce que l'horizon T-2h ?"}, []
+        "search_documentation", {"query": "qu'est-ce que l'horizon T-1h ?"}, []
     )
     assert out["source"] == "documentation"
     assert 0 < len(out["passages"]) <= 3  # 3 par défaut
     assert set(out["passages"][0]) == {"path", "title", "text", "score"}
-    assert out["passages"][0]["path"] == ADR_0003
+    assert out["passages"][0]["path"] == ADR_0023
 
 
 def test_top_k_is_capped(analytics: Analytics, docs_index: rag.DocumentIndex) -> None:
@@ -317,18 +318,18 @@ def test_documentary_question_is_answered_from_passages_and_cited(
 ) -> None:
     client = FakeClient(
         [
-            tool_use("search_documentation", {"query": "horizon T-2h"}),
+            tool_use("search_documentation", {"query": "horizon T-1h"}),
             final(
-                f"D'après la documentation ({ADR_0003}), la prédiction est faite 2 heures avant "
+                f"D'après la documentation ({ADR_0023}), la prédiction est faite 1 heure avant "
                 "le départ programmé."
             ),
         ]
     )
-    result = Assistant(client, "m", _registry(analytics, docs_index)).answer("Que veut dire T-2h ?")
+    result = Assistant(client, "m", _registry(analytics, docs_index)).answer("Que veut dire T-1h ?")
     assert result.grounded and result.tool_calls == 1
     source = result.sources[0]
     assert source["tool"] == "search_documentation" and source["source"] == "documentation"
-    assert ADR_0003 in source["documents"]
+    assert ADR_0023 in source["documents"]
     first = client.requests[0]
     assert DOCUMENTATION_RULES in first["system"][0]["text"]
     assert len(first["toolConfig"]["tools"]) == 8

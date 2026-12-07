@@ -38,7 +38,7 @@ SEARCH = ToolSpec(
             "type": "string",
             "maxLength": MAX_QUERY_CHARS,
             "description": "Mots-clés descriptifs en français (recherche lexicale), ex. "
-            "« horizon de prédiction T-2h » plutôt qu'un sigle seul",
+            "« horizon de prédiction T-1h » plutôt qu'un sigle seul",
         },
         "top_k": {
             "type": "integer",

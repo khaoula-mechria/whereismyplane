@@ -28,7 +28,7 @@ Flux temps réel ou simulés (une simulation serait présentée comme telle), do
 
 | ID | Contrainte | Statut |
 |---|---|---|
-| C-01 | Horizon de prédiction fixe : T-2h | Confirmé |
+| C-01 | Horizon de prédiction fixe : T-1h (T-2h jusqu'au 2026-12-07, [ADR-0023](../05-decisions/adr/0023-horizon-t-minus-1h.md)) | Confirmé |
 | C-02 | Découpage train/validation/test chronologique, adapté à la période réelle du dataset | Confirmé (dates en attente de vérification) |
 | C-03 | Données limitées à celles du dataset NYC 2023–2025 (JFK, EWR, LGA annoncés) | Confirmé (contenu **non vérifié**) |
 | C-04 | LLM sans accès SQL libre ; requêtes paramétrées, lecture seule, limites de résultats | Confirmé |
@@ -40,7 +40,7 @@ Flux temps réel ou simulés (une simulation serait présentée comme telle), do
 | C-10 | **Budget maximal 100 USD/mois** ; AWS Budgets à 50 %, 80 %, 100 % (les alertes ne coupent pas les dépenses) | Tranché |
 | C-11 | Région AWS `us-east-1` | Tranché |
 | C-12 | Aucun déploiement payant avant estimation de coûts approuvée (point G0) | Tranché |
-| C-13 | Aucune donnée, résultat, coût ou configuration inventé ; aucune donnée artificielle si la météo à T-2h est irreconstructible | Tranché |
+| C-13 | Aucune donnée, résultat, coût ou configuration inventé ; aucune donnée artificielle si la météo à T-1h est irreconstructible | Tranché |
 
 ## 3. Hypothèses
 
@@ -49,7 +49,7 @@ Flux temps réel ou simulés (une simulation serait présentée comme telle), do
 | A-01 | Une personne, temps partiel, cadre académique ou portfolio, sans SLA de production | Estimations à revoir (temps et équipe non communiqués) |
 | A-02 | La licence du dataset autorise l'usage prévu | **En attente de vérification** ; sinon changer de source |
 | A-03 | Un compte AWS est disponible et suffisant pour les services listés | Phases AWS replanifiées |
-| A-04 | Le dataset contient une météo avec horodatages exploitables pour reconstruire T-2h | **En attente de vérification** ; sinon blocage (ADR-0009) |
+| A-04 | Le dataset contient une météo avec horodatages exploitables pour reconstruire T-1h | **En attente de vérification** ; sinon blocage (ADR-0009) |
 | A-05 | Utilisateurs : analystes/évaluateurs, sans comptes individuels | Tranché pour le MVP (D-05) ; Cognito ultérieurement |
 | A-06 | Le dataset ne contient aucune donnée personnelle | À vérifier lors de l'inspection |
 | A-07 | Python est le langage principal hors frontend | Tranché (D-03, D-11) |
@@ -62,7 +62,7 @@ Flux temps réel ou simulés (une simulation serait présentée comme telle), do
 | ID | Question | État | Bloque |
 |---|---|---|---|
 | U-01 | Schéma exact, volumétrie réelle, valeurs manquantes, couverture mensuelle | En attente de vérification (T1.2) | WP2, T3.6 |
-| U-02 | Météo à T-2h : horodatages exploitables ? | En attente de vérification (T1.5) | T3.4, T3.7 météo |
+| U-02 | Météo à T-1h : horodatages exploitables ? | En attente de vérification (T1.5) | T3.4, T3.7 météo |
 | U-03 | Date limite du projet | **Non fournie** | Calendrier |
 | U-04 | Modèle Bedrock disponible en `us-east-1`, Tool Calling, coût | En attente de vérification ([ADR-0012](../05-decisions/adr/0012-bedrock-model-selection.md)) | T8.5–T8.8 |
 | U-05 | Authentification | Tranché : clé d'API, sans comptes (D-05) | — |
@@ -81,7 +81,7 @@ Provisoires, à confirmer après inspection du dataset :
 
 - Les données couvrent le dataset NYC 2023–2025 (JFK, EWR, LGA annoncés), pas le trafic aérien complet.
 - Une prédiction repose sur des données historiques : ce n'est pas une information en temps réel.
-- La météo utilisée est une observation antérieure à T-2h, pas une prévision (sous réserve de D-01).
+- La météo utilisée est une observation antérieure à T-1h, pas une prévision (sous réserve de D-01).
 - Les contributions SHAP indiquent l'influence sur le modèle, pas une cause.
 - Les statistiques sur moins de 30 vols ne sont pas affichées.
 

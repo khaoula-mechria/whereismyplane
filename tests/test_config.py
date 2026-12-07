@@ -11,9 +11,11 @@ def test_delay_threshold_is_strict() -> None:
     assert not config.is_delayed(-30.0)  # départ en avance conservé, jamais « retardé »
 
 
-def test_cutoff_is_two_hours_before_departure() -> None:
+def test_cutoff_is_one_hour_before_departure() -> None:
+    # ADR-0023 (2026-12-07) : T-1h remplace le T-2h d'ADR-0003.
     departure = datetime(2024, 3, 10, 12, 30, tzinfo=UTC)
-    assert departure - config.feature_cutoff(departure) == timedelta(hours=2)
+    assert departure - config.feature_cutoff(departure) == timedelta(hours=1)
+    assert timedelta(hours=1) == config.PREDICTION_HORIZON
 
 
 def test_forbidden_columns_detected_case_insensitive() -> None:

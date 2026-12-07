@@ -14,13 +14,13 @@ Mettre à jour `docs/PROGRESS.md` (étape, tâches faites, prochaines actions, r
 
 ## Règles non négociables
 
-- Prédiction à **T-2h** : aucune information postérieure dans les variables. Les colonnes interdites sont définies à un seul endroit (`config`) ; ne jamais les contourner.
+- Prédiction à **T-1h** (ADR-0023, 2026-12-07 ; remplace T-2h) : aucune information postérieure dans les variables. Les colonnes interdites sont définies à un seul endroit (`config`) ; ne jamais les contourner.
 - Découpage train/validation/test **chronologique** ; le jeu de test sert une seule fois à l'évaluation finale.
 - Le LLM n'invente aucun chiffre et n'a **aucun accès SQL libre** : outils nommés, paramètres validés par listes blanches, lecture seule, limites de lignes.
 - **Local d'abord** (Parquet + DuckDB) ; ne pas créer de ressources AWS payantes sans demande explicite. Ne jamais laisser un endpoint SageMaker actif.
 - Aucun secret dans le dépôt ; `.env` ignoré ; moindre privilège IAM.
 - Dataset principal : NYC Flight Delays and Weather (2023–2025), JFK/EWR/LGA. Ses caractéristiques sont **annoncées, non vérifiées** tant que le fichier réel n'a pas été inspecté (`docs/dataset-card.md`). Ne pas présenter les résultats comme des prédictions en temps réel.
-- **Aucune donnée, aucun résultat, aucun coût ni aucune configuration AWS inventés.** Si les horodatages météo ne permettent pas de reconstruire l'état à T-2h, signaler le blocage ; ne pas fabriquer de données.
+- **Aucune donnée, aucun résultat, aucun coût ni aucune configuration AWS inventés.** Si les horodatages météo ne permettent pas de reconstruire l'état à T-1h, signaler le blocage ; ne pas fabriquer de données.
 - **Budget** : aucun déploiement AWS payant avant une estimation de coûts compatible avec 100 USD/mois (`docs/04-quality/cost-estimate.md`). Les alertes AWS Budgets ne coupent pas les dépenses : vérifier régulièrement les ressources actives.
 - Modèle Bedrock : **Amazon Nova Pro** (`eu.amazon.nova-pro-v1:0`), vérifié et choisi le 2026-12-05 (ADR-0012) ; il reste un paramètre de déploiement (`-c bedrock_model_id`), jamais une constante du code.
 - Ne pas commencer une tâche dont une décision « En attente » est un prérequis (voir `docs/05-decisions/decisions-pending.md`).
@@ -51,4 +51,4 @@ Gestionnaire : **uv** (D-11). Depuis la racine du dépôt :
 - `uv run python scripts/check_secrets.py` — scan de secrets (aussi en CI)
 - `uv run pre-commit install` — active les hooks (optionnel)
 
-Constantes centrales (seuil 15 min, horizon T-2h, colonnes interdites, stations NOAA, seuil de 30 vols) : `src/aeropulse/config.py`. Ne pas dupliquer ces valeurs ailleurs.
+Constantes centrales (seuil 15 min, horizon T-1h, colonnes interdites, stations NOAA, seuil de 30 vols) : `src/aeropulse/config.py`. Ne pas dupliquer ces valeurs ailleurs.

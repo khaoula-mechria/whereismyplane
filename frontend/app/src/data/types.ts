@@ -63,7 +63,7 @@ export interface FlightRecord {
   destination: string;
   actual_delay_min: number | null;
   was_late: boolean;
-  /** Risque estimé par le modèle à T-2h. */
+  /** Risque estimé par le modèle à T-1h. */
   risk: number;
   band: Band;
   reasons: Reason[];

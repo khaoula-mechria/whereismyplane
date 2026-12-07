@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="description" content="AeroPulse estimates, two hours before departure, the chance that a flight from JFK, Newark or LaGuardia leaves more than 15 minutes late, and explains why." />
+    <meta name="description" content="AeroPulse estimates, one hour before departure, the chance that a flight from JFK, Newark or LaGuardia leaves more than 15 minutes late, and explains why." />
     <title>AeroPulse — Will your flight leave on time?</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/styles.css" />
@@ -39,7 +39,7 @@
         <div class="hero">
           <p class="kicker">JFK · Newark · LaGuardia</p>
           <h1 id="home-title" tabindex="-1">Will your flight leave on time?</h1>
-          <p class="lead">Two hours before departure, AeroPulse estimates the chance that a flight leaves more than 15 minutes late, and tells you why.</p>
+          <p class="lead">One hour before departure, AeroPulse estimates the chance that a flight leaves more than 15 minutes late, and tells you why.</p>
           <div class="actions">
             <a class="btn primary" href="#/flight">Check my flight</a>
             <a class="btn" href="#/departures">See departures</a>
@@ -55,7 +55,7 @@
           <div class="board-head">
             <div>
               <h1 id="flight-title" tabindex="-1">My flight</h1>
-              <p class="muted board-date">Find your flight to see its delay risk, estimated 2 hours before departure.</p>
+              <p class="muted board-date">Find your flight to see its delay risk, estimated 1 hour before departure.</p>
             </div>
             <nav id="pass-tabs" class="tabs-nav" aria-label="Airport"></nav>
           </div>
@@ -91,7 +91,7 @@
             <label for="clock-range" class="clock-label">Clock <output id="clock-out" for="clock-range">08:00</output></label>
             <input type="range" id="clock-range" />
           </div>
-          <p class="fine board-hint">Each flight's risk appears 2 hours before departure. Pick a flight to see why.</p>
+          <p class="fine board-hint">Each flight's risk appears 1 hour before departure. Pick a flight to see why.</p>
           <div id="dep-status"></div>
           <div id="dep-scroll" class="board-scroll">
             <table class="table board">

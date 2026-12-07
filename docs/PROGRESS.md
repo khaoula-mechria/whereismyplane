@@ -3,9 +3,9 @@
 > Document vivant : à mettre à jour à la fin de chaque session de travail.
 > Les descriptions des étapes sont dans [ROADMAP.md](ROADMAP.md) : ne pas les dupliquer ici.
 
-**Dernière mise à jour :** 2026-12-05
+**Dernière mise à jour :** 2026-12-07
 **Étape en cours :** Étapes 5–7 **déployées sur AWS** (compte 176713589799, `eu-north-1`, ADR-0021, utilisateur IAM `dev`) ; **site 3D en ligne depuis le 2026-12-05** (ADR-0022 : TypeScript sans framework, données par `/v1/site` derrière la clé, lien de démo `#key=`, recalcul en direct) ; préparation de la démo (5 min) et de la présentation (10 min)
-**Statut :** environnement de test **actif sur AWS** (6 stacks, redéployées le 2026-12-05) ; site https://d3b4x9aehmcz5i.cloudfront.net ; test de fumée 15/15 ; modèle servi `clf-f25ebbd328c5`
+**Statut :** environnement de test **actif sur AWS** (6 stacks ; 5 redéployées le 2026-12-07) ; site https://d3b4x9aehmcz5i.cloudfront.net ; test de fumée 16/16 ; **horizon T-1h** depuis le 2026-12-07 (ADR-0023) ; modèle servi `clf-3345b8581f96` (entraîné sur SageMaker, version 1 du registre approuvée)
 **Index de la documentation :** [README.md](README.md)
 
 ## Vue d'ensemble
@@ -25,6 +25,35 @@
 Statuts possibles : à faire, en cours, bloquée, terminée.
 
 ## Fait
+
+- [x] 2026-12-07 — **Horizon T-1h, réglage et réentraînement sur SageMaker** (demandes du propriétaire : « relancer le modèle sur SageMaker pour améliorer précision, rappel… », puis choix « réglage et seuil seulement » et « remplacer T-2h par T-1h », base Mostly Right) :
+  - **Décision** : [ADR-0023](05-decisions/adr/0023-horizon-t-minus-1h.md), D-25. `config.PREDICTION_HORIZON` passe à 1 h. ADR-0003 est remplacée pour l'horizon, ADR-0009 amendée. Les règles anti-fuite sont inchangées.
+  - **Météo contrôlée contre Mostly Right** (1 056 897 vols) : même instant de coupure pour 100 %, même observation pour 95,2 % (valeurs identiques) ; les 4,8 % restants ont une SPECI plus récente, toujours ≤ T-1h.
+  - **Résultats** (validation seulement ; le test 2025 n'est pas réutilisé), détail dans [model-report.md](04-quality/model-report.md) §13 :
+    - T-1h avec les mêmes paramètres : PR-AUC 0,388 contre 0,390 à T-2h. **Aucun gain dû à l'horizon.**
+    - **Réglage** par validation croisée temporelle sur l'entraînement (nouveau `tune.run_temporal_cv`, 31 essais) : le meilleur essai gagne sur les plis (+0,004) mais perd sur la validation (0,383). **Paramètres conservés.**
+    - **Seuil** F1 (ADR-0015) : 0,183, soit plus de rappel (0,606 contre 0,566) et un peu moins de précision (0,331 contre 0,346).
+  - **Pipeline SageMaker** :
+    - Le job d'entraînement reçoit ses hyperparamètres (`HyperParameters`, lus dans `tuned_params.json`, vérifiés par `train_job`).
+    - Il publie 6 métriques (`MetricDefinitions` : PR-AUC, ROC-AUC, F1, précision, rappel, seuil), visibles dans la console et dans CloudWatch.
+    - Garde-fou : `Predictor` refuse un modèle entraîné pour un autre horizon.
+  - **AWS** :
+    - **Reconnexion** : deux liens `aws login` ont expiré avant validation ; le troisième a fonctionné.
+    - **Déploiement** : `cdk diff` puis `deploy` des 5 stacks de `eu-north-1` (Budget non touché) : nouvelle image, pipeline, Lambdas, site. Aucun changement IAM.
+    - **Exécution `sj89h8vesa4v`** réussie : Prepare 2 min 59 (`ml.t3.large`), **Train 103 s facturées** (`ml.m5.large`), Evaluate 1 min 14. Coût estimé : environ 0,01 USD.
+    - **Contrôle D-22** réussi : PR-AUC 0,390 contre 0,279 pour la baseline, calibration 0,176 prédit pour 0,191 observé, non-fuite 8/8.
+    - **Tables de service** : identiques octet pour octet aux tables locales ; le classifieur diffère légèrement (non reproductible bit à bit).
+    - **Approbation** par la propriétaire, puis promotion en quelques secondes : `clf-3345b8581f96`.
+    - **Données du site** régénérées avec ce modèle : B6 2073 à 9,1 % ; B6 2839 à 38,9 % ; bandes inchangées (12 %, 29 %, 51 %).
+    - **Test de fumée** : 14/16 au premier passage (deux 504 au démarrage à froid), puis **16/16**. `check-resources` : aucun endpoint, job ni NAT.
+  - **Site et documentation** :
+    - Horloge des départs à T-1h (`HORIZON_MIN = 60`, libellés dérivés) ; réponse préparée « What does 'T-1h' mean? ».
+    - Documents normatifs passés à T-1h ; documents historiques (EDA, étude, dataset card, dictionnaire, rapport §1–12) laissés à T-2h avec une note de renvoi.
+    - Script de démo et plan de présentation mis à jour.
+  - **Console** : ouverte pour le propriétaire, qui fait lui-même les captures des coûts et des métriques.
+  - **Tests** : 289 tests Python et 70 tests du site ; ruff, mypy et le scan de secrets sont OK.
+  - **Données locales** : les données T-2h sont sauvegardées dans `data/backup-t2h/` (non versionné) ; bundle SageMaker dans `data/aws-runs/sj89h8vesa4v/`.
+  - **Non mis à jour** : l'index documentaire de l'image a été construit avant l'ajout des résultats SageMaker au rapport §13, qui ne contient donc que les mesures locales (même modèle, même chaîne). Il sera mis à jour au prochain déploiement.
 
 - [x] 2026-12-05 (après-midi) — **Assistant Bedrock déployé** ([ADR-0012](05-decisions/adr/0012-bedrock-model-selection.md) acceptée ; choix délégué par le propriétaire : « le modèle le plus adapté parmi ceux accessibles ») :
   - **Accès vérifié** en `eu-north-1` :
@@ -215,8 +244,8 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
 3. **Vous — démarrer Docker Desktop**, puis lancer `.\scripts\aws\deploy.ps1 -BudgetEmail "<adresse 1>", "<adresse 2>"` ([infra/README.md](../infra/README.md)). Chaque adresse doit confirmer l'abonnement SNS reçu par e-mail.
 4. **Vous — modèle Bedrock (T8.1, ADR-0012)** pour activer l'assistant de test (`-c bedrock_model_id=...`, [infra/README.md](../infra/README.md)) ; à écrire ensuite : le jeu d'évaluation de l'assistant (≥ 20 questions étiquetées, IR-04, AC-14, AC-16).
 5. Après déploiement : première exécution du pipeline (`start-pipeline`), mesures réelles (durées, démarrage à froid, p95 ; T7.8), facture du premier mois (recalcul de G0), parité DuckDB/Athena (T6.3), revue IAM (T6.7, G4), test de `destroy` (AC-12).
-6. **Votre décision — réentraînement T-2h** ([eda-report.md](04-quality/eda-report.md) §10) : adopter les nouvelles variables (retards du jour antérieurs à T-2h, phénomènes météo, retrait des doublons) par une nouvelle ADR ; puis choisir le protocole d'évaluation, le test 2025 ayant déjà servi. Une fois intégrées, elles passent par le même pipeline (contrôle D-22, approbation, promotion).
-7. Piste T-1h (second modèle) : décision et ADR, après le réentraînement T-2h.
+6. **Votre décision — nouvelles variables** ([eda-report.md](04-quality/eda-report.md) §10) : le 2026-12-07, le réglage et le changement d'horizon (T-1h) n'ont rien apporté (PR-AUC 0,390). La seule amélioration mesurée reste les retards du jour antérieurs à l'horizon et les phénomènes météo (+0,06 de PR-AUC à T-2h). Il faut une nouvelle ADR, puis choisir le protocole d'évaluation, le test 2025 ayant déjà servi. Elles passent ensuite par le même pipeline (contrôle D-22, approbation, promotion).
+7. ~~Piste T-1h~~ : **faite le 2026-12-07**, en remplacement du T-2h (ADR-0023). À décider : un autre point de fonctionnement du seuil, par exemple une précision d'au moins 0,40 ([model-report.md](04-quality/model-report.md) §13), modifierait ADR-0015.
 8. **Vous — site 3D** : arbitrer D-04 (React, ou TypeScript sans framework comme aujourd'hui) ; avant tout déploiement du site, servir `flights-*.json` et `departures-*.json` derrière la clé d'API (D-24 : jamais dans un bucket public).
 9. Relecture de non-fuite (T0.7) ; révoquer la clé Mostly Right exposée ; confirmer U-09 (langue de l'interface : le registre dit « français proposé », le site a été refait en anglais à la demande du propriétaire) ; ADR-0019 (RAG local) à accepter ou amender.
 
@@ -245,13 +274,14 @@ Une clé API Mostly Right (`mr_use_…`) a été collée en clair dans la conver
 
 Budget cible : 100 USD/mois, alertes AWS Budgets à 50 %, 80 %, 100 % et prévision à 100 % (`BudgetStack` en `us-east-1`, T0.6 ; elles ne coupent pas les dépenses). **Depuis le 2026-12-04, une seule adresse**, choisie par le propriétaire et non écrite dans le dépôt ; **elle doit être vérifiée** depuis l'e-mail d'AWS. Le budget compte le coût après crédits. Aucun abonnement Mostly Right.
 
-**Ressources AWS actives (2026-12-05)**, compte 176713589799 :
+**Ressources AWS actives (2026-12-07)**, compte 176713589799 :
 - En `eu-north-1` : stacks `CDKToolkit`, `AeroPulse-Data`, `-ML`, `-Backend`, `-Frontend` et `-Monitoring`. Elles comprennent :
   - le bucket de données (environ 124 Mo, dont `site/` de 4,1 Mo, privé) ;
   - l'image ECR (environ 660 Mo par version) ;
   - les Lambdas `predict`, `stats`, `chat` (assistant Nova Pro), `promote` et le garde-fou ;
   - l'API REST avec sa clé ;
   - la distribution CloudFront https://d3b4x9aehmcz5i.cloudfront.net (site 3D, console de test sous `/console/index.html`) ;
-  - le pipeline SageMaker (non exécuté depuis le redéploiement), 5 alarmes et un sujet SNS.
+  - le pipeline SageMaker (exécution `sj89h8vesa4v` le 2026-12-07 ; registre : version 1 approuvée et servie), 5 alarmes et un sujet SNS ;
+  - ECR : une nouvelle version de l'image (environ 660 Mo), les anciennes restent stockées.
 - En `us-east-1` : `AeroPulse-Budget` (une adresse, non écrite ici).
 - **Aucun endpoint SageMaker.** Pour tout supprimer : `destroy.ps1`. Checklist : [cost-estimate.md](04-quality/cost-estimate.md).

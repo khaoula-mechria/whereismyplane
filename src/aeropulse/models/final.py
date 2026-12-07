@@ -58,8 +58,17 @@ def threshold_table(y: np.ndarray[Any, Any], p: np.ndarray[Any, Any]) -> list[di
     return rows
 
 
-def run(ml_path: Path, out_dir: Path, seed: int = 42) -> dict[str, Any]:
+def run(
+    ml_path: Path,
+    out_dir: Path,
+    seed: int = 42,
+    classification_params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """``classification_params`` remplace la section du fichier (hyperparamètres du job SageMaker,
+    lus et vérifiés par ``mlops.train_job``) ; par défaut, ``tuned_params.json``."""
     params = json.loads(PARAMS_PATH.read_text(encoding="utf-8"))
+    if classification_params is not None:
+        params["classification"] = dict(classification_params)
     ml = pd.read_parquet(ml_path)
     train = select_split(ml, "train")
     val = select_split(ml, "validation")  # le test n'est jamais sélectionné ici
@@ -102,6 +111,7 @@ def run(ml_path: Path, out_dir: Path, seed: int = 42) -> dict[str, Any]:
     brier = float(np.mean((p_val - y_cls) ** 2))
     report = {
         "evaluated_on": "validation",
+        "classification_params": params["classification"],
         "classification": {
             **cls.as_dict(),
             "brier": brier,

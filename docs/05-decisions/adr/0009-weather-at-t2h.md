@@ -2,6 +2,7 @@
 
 - **Statut** : Acceptée **sous condition** (D-01 tranchée : option A) — **en attente de vérification technique des horodatages météo du dataset**
 - **Date** : 2026-11-05
+- **Amendée** le 2026-12-07 par [ADR-0023](0023-horizon-t-minus-1h.md) : l'horizon devient **T-1h** ; l'option A s'applique telle quelle (dernière observation ≤ T-1h)
 
 ## Contexte
 

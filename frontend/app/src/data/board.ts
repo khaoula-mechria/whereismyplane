@@ -1,13 +1,13 @@
 // Logique du tableau des départs (module pur) : horloge de la journée, état de chaque vol.
 //
-// Règle T-2h : le risque d'un vol n'est montré qu'à partir de deux heures avant son départ
+// Règle T-1h : le risque d'un vol n'est montré qu'à partir d'une heure avant son départ
 // programmé ; le résultat réel n'apparaît qu'une fois le vol réellement parti (heure programmée
 // + retard observé). Entre les deux, le vol est « pas encore parti ».
 
 import { HORIZON_MIN } from "../config";
 
 /**
- * - `early` : plus de 2 h avant le départ programmé, risque pas encore estimé ;
+ * - `early` : plus de `HORIZON_MIN` minutes avant le départ programmé, risque pas encore estimé ;
  * - `estimated` : risque estimé, départ programmé pas encore atteint ;
  * - `waiting` : heure programmée passée, vol pas encore parti ;
  * - `departed` : vol parti (ou sans heure de départ réelle, après l'heure programmée).
@@ -38,7 +38,7 @@ export function boardState(departure: string, delay: number | null, clock: numbe
   return clock >= dep ? "waiting" : "estimated";
 }
 
-/** Heure à laquelle le risque d'un vol devient disponible (T-2h). */
+/** Heure à laquelle le risque d'un vol devient disponible (T-1h). */
 export function riskAvailableAt(departure: string): number {
   return Math.max(0, toMinutes(departure) - HORIZON_MIN);
 }

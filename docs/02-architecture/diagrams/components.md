@@ -30,7 +30,7 @@ flowchart TB
 
     subgraph domain ["Domaine"]
         analytics["analytics/<br/>requêtes prédéfinies + DuckDB"]
-        serving["features/serving<br/>variables T-2h, rejeu"]
+        serving["features/serving<br/>variables T-1h, rejeu"]
         predictor["models/predict<br/>XGBoost + SHAP"]
         store["mlops/store<br/>bundle S3 vérifié"]
         config["config.py<br/>constantes, colonnes interdites"]
@@ -63,9 +63,9 @@ Les routes HTTP et l'assistant partagent **les mêmes moteurs** : le moteur anal
 
 ```mermaid
 flowchart LR
-    ing["Ingestion<br/>data/raw"] --> clean["Nettoyage + validation<br/>météo ≤ T-2h"] --> cat["Catalogue Glue"]
+    ing["Ingestion<br/>data/raw"] --> clean["Nettoyage + validation<br/>météo ≤ T-1h"] --> cat["Catalogue Glue"]
     clean --> agg["Agrégation<br/>analytics/"]
-    clean --> feat["Variables T-2h<br/>+ cibles + découpage"]
+    clean --> feat["Variables T-1h<br/>+ cibles + découpage"]
     feat --> train["Entraînement<br/>classification (3 modèles)"]
     train --> eval["Évaluation sur la validation<br/>+ seuil"]
     eval --> gate{"Contrôle D-22<br/>+ tests de non-fuite"}

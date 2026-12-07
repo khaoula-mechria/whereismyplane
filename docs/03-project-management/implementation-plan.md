@@ -38,7 +38,7 @@ Parallélisme possible :
 | Point | Après | Question | Si non |
 |---|---|---|---|
 | **G0** | WP0 | L'estimation de coûts (scénario pessimiste inclus) tient-elle dans 100 USD/mois et est-elle approuvée ? | **Aucun déploiement payant** ; revoir l'architecture (serverless, RAG, taille d'instance) |
-| G1 | WP1 | Licence compatible ? Caractéristiques réelles conformes ? Horodatages météo permettant de reconstruire T-2h ? | Signaler le blocage, **aucune donnée artificielle** ; le propriétaire arbitre (autre source météo, sans météo, autre dataset) |
+| G1 | WP1 | Licence compatible ? Caractéristiques réelles conformes ? Horodatages météo permettant de reconstruire T-1h ? | Signaler le blocage, **aucune donnée artificielle** ; le propriétaire arbitre (autre source météo, sans météo, autre dataset) |
 | G2 | WP3 | Le test de non-fuite passe-t-il et le découpage est-il valide ? | Corriger avant toute modélisation |
 | G3 | WP4 | Les modèles battent-ils la baseline de façon significative ? | Revoir variables et cadrage **avant** de dépenser sur SageMaker |
 | G4 | WP6 | `deploy` puis `destroy` fonctionnent-ils ? | Corriger l'IaC avant d'ajouter des services |
@@ -73,9 +73,9 @@ Commune à tous les lots (voir [acceptance-criteria.md](../01-planning/acceptanc
 ## 7. Ordre de réalisation détaillé
 
 1. WP0 — Fondations (dépôt, outils, CI, budget, estimation de coûts) ; **G0**.
-2. WP1 — Exploration, source/licence, dictionnaire de données, faisabilité T-2h ; **G1**.
+2. WP1 — Exploration, source/licence, dictionnaire de données, faisabilité T-1h ; **G1**.
 3. WP2 — Pipeline de préparation, agrégats, requêtes paramétrées en local.
-4. WP3 — Variables T-2h, cibles, découpage, test de non-fuite ; **G2**.
+4. WP3 — Variables T-1h, cibles, découpage, test de non-fuite ; **G2**.
 5. WP4 — Baselines, modèles, évaluation, SHAP ; **G3**.
 6. WP5 — Entraînement et déploiement SageMaker.
 7. WP6 — CDK (DataStack tôt, le reste après WP5) ; **G4**.

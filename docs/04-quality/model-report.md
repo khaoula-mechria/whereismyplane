@@ -1,5 +1,7 @@
 # Rapport de modélisation (T4.5, T4.8) — en cours
 
+> **Horizon modifié le 2026-12-07** : le projet prédit désormais à **T-1h** ([ADR-0023](../05-decisions/adr/0023-horizon-t-minus-1h.md)). Ce document décrit des analyses et des mesures faites **à T-2h** ; elles sont conservées comme historique, sans réécriture. Les résultats du modèle T-1h sont au §13.
+
 > Document vivant, alimenté au fil du WP4. **Seules des métriques mesurées y figurent.** Le jeu de test n'est lu qu'une fois (T4.6) : aucun résultat de test n'apparaît ici avant cette étape.
 
 ## 1. Protocole
@@ -227,4 +229,110 @@ Commande : `uv run python -m aeropulse.models.release` → `data/ml/release/` (n
 
 ## 12. À venir
 
-WP5 (SageMaker), conditionné à **G0** (approbation de l'estimation de coûts) · construction des variables pour un vol saisi (météo ≤ T-2h et historique) dans le service de prédiction (T7.3) · relecture de non-fuite avant G2 (T0.7).
+WP5 (SageMaker), conditionné à **G0** (approbation de l'estimation de coûts) · construction des variables pour un vol saisi (météo ≤ T-2h, T-1h depuis ADR-0023, et historique) dans le service de prédiction (T7.3) · relecture de non-fuite avant G2 (T0.7).
+
+## 13. Horizon T-1h, réglage et seuil (2026-12-07, [ADR-0023](../05-decisions/adr/0023-horizon-t-minus-1h.md))
+
+Demande du propriétaire : relancer le modèle sur SageMaker pour améliorer précision, rappel et les autres métriques. Leviers choisis : **réglage et seuil**, sans nouvelles variables, et **horizon T-1h** (base Mostly Right) à la place de T-2h. Toutes les mesures ci-dessous portent sur la **validation** (205 657 vols, prévalence 19,06 %). Le **test 2025 n'est pas lu** : il a déjà servi une fois, au modèle T-2h (§8).
+
+### Météo à T-1h : contrôle croisé avec Mostly Right
+
+L'instant de coupure (départ − 1 h) est identique au `feature_cutoff_utc` de Mostly Right pour 100 % des 1 056 897 vols.
+
+- **95,2 %** des vols ont la même observation NOAA, avec des valeurs identiques.
+- Les 4,8 % restants ont une observation spéciale (SPECI) plus récente, toujours ≤ T-1h.
+- 384 vols sont sans météo de moins de 3 h (0,04 %, D-20).
+
+### Effet de l'horizon seul (mêmes 25 variables, mêmes paramètres)
+
+| Modèle | PR-AUC | ROC-AUC | F1 | Précision | Rappel | Seuil F1 | Calibration (prédit / observé) |
+|---|---|---|---|---|---|---|---|
+| T-2h `clf-f25ebbd328c5` (§6) | 0,390 | 0,720 | 0,429 | 0,346 | 0,566 | 0,200 | — |
+| **T-1h `clf-091a84e478e0`** | **0,388** | **0,718** | **0,428** | **0,329** | **0,612** | **0,182** | 0,178 / 0,191 |
+
+L'écart (−0,002 de PR-AUC) est dans le bruit : **l'horizon seul n'améliore pas le modèle**. Les variables ne lisent rien du jour même ; une heure de météo plus fraîche n'apporte pas d'information utile (cohérent avec [eda-report.md](eda-report.md) §5).
+
+### Réglage des hyperparamètres
+
+Méthode : validation croisée temporelle **sur l'entraînement**, validation non lue (`models/tune.py`, `run_temporal_cv`) :
+
+- 3 plis à fenêtre croissante, évalués sur 2023-T4, 2024-T1 et 2024-T2 ;
+- 31 essais : les paramètres en service, puis 30 tirages aléatoires (graine 42) ;
+- arrêt anticipé sur le bloc évalué ;
+- `scale_pos_weight = 1` pour garder des probabilités calibrées (D-22).
+
+| Paramètres | PR-AUC moyenne des plis (2023-T4 / 2024-T1 / 2024-T2) | PR-AUC validation | F1 validation |
+|---|---|---|---|
+| En service (profondeur 4, pas 0,1, 151 arbres) | 0,328 (0,263 / 0,328 / 0,392) | **0,388** | **0,428** |
+| Meilleur essai (profondeur 8, pas 0,03, `min_child_weight` 100, sous-échantillons 0,7, `reg_lambda` 20, 171 arbres) | **0,331** (0,265 / 0,332 / 0,397) | 0,383 | 0,426 |
+
+Le meilleur essai gagne sur les trois plis (+0,004), mais perd sur la validation (−0,005). Les écarts sont du même ordre que le bruit, et la saisonnalité change d'une période à l'autre (§4 de l'EDA). **Décision : paramètres conservés**, car meilleurs sur la validation, qui est le jeu de sélection (ADR-0004). Le détail des 31 essais est dans `data/ml/tuning_cv.json` (non versionné).
+
+Ce résultat confirme l'EDA : le réglage ne peut pas compenser l'absence d'information (+0,008 au mieux en T4.4).
+
+### Seuil (ADR-0015 inchangée : F1 maximal sur la validation)
+
+| Seuil | Précision | Rappel | F1 |
+|---|---|---|---|
+| 0,10 | 0,248 | 0,861 | 0,386 |
+| 0,15 | 0,299 | 0,710 | 0,421 |
+| **0,182 (retenu, F1 maximal)** | **0,329** | **0,612** | **0,428** |
+| 0,20 | 0,345 | 0,560 | 0,427 |
+| 0,25 | 0,388 | 0,442 | 0,413 |
+| 0,30 | 0,430 | 0,346 | 0,383 |
+| 0,40 | 0,503 | 0,205 | 0,291 |
+| 0,50 | 0,570 | 0,107 | 0,181 |
+
+À T-1h, le seuil F1 descend de 0,200 à 0,182 : **plus de rappel** (0,612 contre 0,566), un peu moins de précision (0,329 contre 0,346), F1 égal. Un autre point de fonctionnement, par exemple une précision d'au moins 0,40, se lit dans ce tableau. Le choisir modifierait ADR-0015 et reste une décision du propriétaire.
+
+### Contrôle D-22 (même chaîne que SageMaker, rejouée en local)
+
+| Critère | Mesure | Cible | Résultat |
+|---|---|---|---|
+| Gain de PR-AUC sur la baseline aéroport × heure | 0,388 − 0,279 = **+0,110** | ≥ +0,05 | OK |
+| ROC-AUC | 0,718 | ≥ 0,65 | OK |
+| Écart de calibration | 0,013 | ≤ 0,03 | OK |
+| Tests de non-fuite | 8/8 | tous verts | OK |
+
+### Exécution SageMaker et promotion (2026-12-07)
+
+Exécution `sj89h8vesa4v` du pipeline `aeropulse-training`, toutes étapes réussies :
+
+| Étape | Instance | Durée |
+|---|---|---|
+| Prepare | `ml.t3.large` | 2 min 59 s de traitement |
+| Train | `ml.m5.large` | **103 s facturées** |
+| Evaluate | `ml.t3.large` | 1 min 14 s |
+| QualityGate, Register | — | — |
+
+Coût estimé : environ **0,01 USD** (durées × tarifs de [cost-estimate.md](cost-estimate.md) §11 : 0,104 USD/h pour `ml.t3.large` en Processing, 0,122 USD/h pour `ml.m5.large` en entraînement).
+
+**Hyperparamètres** : ceux de `tuned_params.json`, transmis au job et visibles dans la console.
+
+**Métriques publiées par le job** (console SageMaker et CloudWatch), égales à celles d'`evaluation.json` :
+
+| Modèle | PR-AUC | ROC-AUC | F1 | Précision | Rappel | Seuil | Calibration (prédit / observé) |
+|---|---|---|---|---|---|---|---|
+| **`clf-3345b8581f96` (SageMaker, servi)** | **0,390** | **0,718** | **0,428** | **0,331** | **0,606** | **0,183** | 0,176 / 0,191 |
+| `clf-091a84e478e0` (même chaîne, en local) | 0,388 | 0,718 | 0,428 | 0,329 | 0,612 | 0,182 | 0,178 / 0,191 |
+
+**Contrôle D-22 réussi** :
+- PR-AUC +0,112 sur la baseline (0,279) ;
+- écart de calibration 0,015 ;
+- non-fuite 8/8.
+
+Les tables de service produites sur SageMaker sont identiques octet pour octet aux tables locales. Seul le classifieur diffère légèrement : XGBoost n'est pas reproductible bit à bit d'une machine à l'autre, comme le 2026-12-04.
+
+**Approbation** : version 1 du registre, approuvée par le propriétaire le 2026-12-07. Promotion automatique (`current.json`) en quelques secondes.
+
+**Données du site** : régénérées avec ce modèle. Exemples :
+- B6 2073 : 9,1 % (7,6 % à T-2h) ;
+- B6 2839 : 38,9 % (38,6 %).
+
+Les bandes de risque sont inchangées sur la validation : 12 %, 29 % et 51 % de vols réellement en retard en Low, Medium et High.
+
+**Test de fumée** : 16/16 à chaud. Le recalcul en direct par l'API est identique au site (0,066). Au premier passage, deux 504 sont dus au démarrage à froid.
+
+### Ce qui améliorerait réellement les métriques (mesuré, non adopté)
+
+Les variables du jour même antérieures à l'horizon : part des vols déjà partis en retard, retard moyen sur 3 h et 18 h, phénomènes météo. Sur la validation, elles ont fait passer la PR-AUC de 0,390 à 0,453 à T-2h ([eda-report.md](eda-report.md) §8). Elles exigent une nouvelle décision (contrat de variables) et, en production réelle, un flux de départs en temps réel.

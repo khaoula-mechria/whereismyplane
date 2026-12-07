@@ -138,6 +138,8 @@ class MLStack(cdk.Stack):
             self,
             "ModelPackageGroup",
             model_package_group_name=MODEL_PACKAGE_GROUP,
+            # Texte figé : le modifier remplace le groupe (nom fixe), ce que CloudFormation
+            # refuse. L'horizon servi est T-1h depuis ADR-0023 (voir la description des paquets).
             model_package_group_description=(
                 "Classifieur retard > 15 min à T-2h (JFK/EWR/LGA) ; approbation manuelle"
             ),

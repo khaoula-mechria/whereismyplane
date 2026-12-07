@@ -6,12 +6,12 @@ Plateforme d'analyse et de prédiction des retards de vols au départ de **JFK, 
 
 ## Ce que fait AeroPulse
 
-- Estime la **probabilité qu'un vol parte avec plus de 15 minutes de retard**, calculée **2 heures avant le départ programmé (T-2h)** avec les seules informations disponibles à cet instant ([ADR-0003](docs/05-decisions/adr/0003-t-minus-2h-horizon.md)). Aucune durée de retard n'est estimée : la régression est reportée ([ADR-0017](docs/05-decisions/adr/0017-regression-postponed.md)).
+- Estime la **probabilité qu'un vol parte avec plus de 15 minutes de retard**, calculée **1 heure avant le départ programmé (T-1h)** avec les seules informations disponibles à cet instant ([ADR-0023](docs/05-decisions/adr/0023-horizon-t-minus-1h.md), qui remplace le T-2h d'[ADR-0003](docs/05-decisions/adr/0003-t-minus-2h-horizon.md)). Aucune durée de retard n'est estimée : la régression est reportée ([ADR-0017](docs/05-decisions/adr/0017-regression-postponed.md)).
 - Explique chaque prédiction avec SHAP (influence d'une variable, **pas** une cause).
 - Fournit des statistiques historiques par compagnie, aéroport et itinéraire, masquées sous 30 vols.
 - Propose un assistant conversationnel (Amazon Bedrock, Tool Calling) qui ne passe que par des outils nommés : aucun SQL libre, et toute réponse contenant un chiffre absent des résultats d'outils est retirée.
 
-Les données sont **historiques** (janvier 2023 à juillet 2025) : l'API rejoue un vol de la période de test ou évalue un vol saisi avec la météo observée à T-2h. Ce ne sont **pas** des prédictions en temps réel.
+Les données sont **historiques** (janvier 2023 à juillet 2025) : l'API rejoue un vol de la période de test ou évalue un vol saisi avec la météo observée à T-1h. Ce ne sont **pas** des prédictions en temps réel.
 
 ## État du projet
 
@@ -20,7 +20,7 @@ Situation au 2026-11-21 ; l'état à jour est dans [docs/PROGRESS.md](docs/PROGR
 | Volet | État |
 |---|---|
 | Données (étapes 1–2) | Parquet NYC Flight Delays and Weather (1 056 897 vols) et météo NOAA téléchargés et profilés ; pipeline de préparation **terminé en local**. Licence de la table Mostly Right non établie : dépôt dans un bucket S3 privé autorisé, aucune publication des fichiers vol par vol (D-24, [ADR-0020](docs/05-decisions/adr/0020-licensed-data-private-storage.md)) |
-| Variables T-2h et modèle (étapes 3–4) | **Terminés en local** : tests de non-fuite, découpage chronologique, classifieur XGBoost `clf-f25ebbd328c5`, seuil 0,200 choisi sur la validation |
+| Variables T-1h et modèle (étapes 3–4) | **Terminés en local** : tests de non-fuite, découpage chronologique, classifieur XGBoost ; depuis le 2026-12-07, modèle **T-1h** `clf-3345b8581f96` entraîné sur SageMaker, seuil 0,183 choisi sur la validation (PR-AUC 0,390, [model-report.md](docs/04-quality/model-report.md) §13) |
 | Pipeline SageMaker, CDK, API (étapes 5–7) | **Implémentés et testés en local** (`cdk synth` des 5 stacks sans erreur), **non déployés** : aucune ressource AWS créée. Architecture de test : [ADR-0018](docs/05-decisions/adr/0018-aws-test-deployment-architecture.md), **acceptée le 2026-11-25** |
 | Interface | Console de test statique ([frontend/](frontend/README.md)) ; application React (T7.5–T7.7) non livrée |
 | Assistant (étape 8) | Version de test implémentée, **désactivée** tant que le modèle Bedrock n'est pas choisi ([ADR-0012](docs/05-decisions/adr/0012-bedrock-model-selection.md)) |
@@ -31,7 +31,7 @@ Situation au 2026-11-21 ; l'état à jour est dans [docs/PROGRESS.md](docs/PROGR
 ## Architecture en bref
 
 ```
-Parquet + NOAA ─▶ data/ (nettoyage, météo ≤ T-2h) ─▶ features/ (variables T-2h, découpage) ─▶ models/ (XGBoost, SHAP)
+Parquet + NOAA ─▶ data/ (nettoyage, météo ≤ T-1h) ─▶ features/ (variables T-1h, découpage) ─▶ models/ (XGBoost, SHAP)
                                    │                                                              │
                                    ▼                                                              ▼
                      analytics/ (seul module SQL, DuckDB)                     bundle versionné (modèle + tables, SHA-256)
@@ -47,9 +47,9 @@ Sur AWS (déploiement de test, ADR-0018 acceptée le 2026-11-25) : S3 + catalogu
 
 ```
 src/aeropulse/
-  config.py     constantes centrales : seuil 15 min, horizon T-2h, colonnes interdites, dates du découpage
-  data/         acquisition, validation, nettoyage, météo NOAA ≤ T-2h, tables de service
-  features/     variables T-2h, historique strictement antérieur, cibles, découpage (entraînement et service)
+  config.py     constantes centrales : seuil 15 min, horizon T-1h, colonnes interdites, dates du découpage
+  data/         acquisition, validation, nettoyage, météo NOAA ≤ T-1h, tables de service
+  features/     variables T-1h, historique strictement antérieur, cibles, découpage (entraînement et service)
   models/       baselines, entraînement, seuil, évaluation finale, SHAP, contrôle D-22, export
   analytics/    requêtes prédéfinies et moteur DuckDB : seul module qui contient du SQL
   mlops/        bundle de service, jobs SageMaker (Prepare, Train, Evaluate), promotion, garde-fous
@@ -83,7 +83,7 @@ Chaîne locale complète, une fois les données brutes placées dans `data/raw/`
 
 ```bash
 uv run python -m aeropulse.data.pipeline --expected-rows 1056897   # validation, nettoyage, Parquet, agrégats
-uv run python -m aeropulse.features.build                          # ml_dataset (variables T-2h, découpage)
+uv run python -m aeropulse.features.build                          # ml_dataset (variables T-1h, découpage)
 uv run python -m aeropulse.models.final                            # modèle figé, seuil sur la validation
 uv run python -m aeropulse.models.release                          # export versionné (manifest.json)
 uv run python -m aeropulse.data.serving_tables                     # tables de service et de rejeu

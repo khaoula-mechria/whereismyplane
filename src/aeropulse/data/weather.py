@@ -1,8 +1,9 @@
-"""Observations météo NOAA Global Hourly (UTC) et jointure à T-2h (T1.5, AC-24, ADR-0009).
+"""Observations météo NOAA Global Hourly (UTC) et jointure à T-1h (T1.5, AC-24, ADR-0009).
 
 Seules les observations METAR (FM-15) et SPECI (FM-16) sont retenues. Pour chaque vol, on prend
-la dernière observation **dont l'heure est ≤ T-2h** à l'aéroport de départ (jointure as-of) ;
-aucune valeur n'est inventée : sans observation (ou trop ancienne), les champs sont ``NaN``.
+la dernière observation **dont l'heure est ≤ T-1h** (``config.PREDICTION_HORIZON``, ADR-0023) à
+l'aéroport de départ (jointure as-of) ; aucune valeur n'est inventée : sans observation (ou trop
+ancienne), les champs sont ``NaN``.
 Les champs ISD sont ``valeur,code_qualité,...`` ; les valeurs manquantes sont des 9 répétés.
 """
 
@@ -82,9 +83,9 @@ def join_weather_at_cutoff(
     airport_col: str = "origin",
     departure_col: str = "scheduled_departure_utc",
 ) -> pd.DataFrame:
-    """Ajoute la dernière observation ≤ T-2h par vol (jointure as-of, par aéroport).
+    """Ajoute la dernière observation ≤ T-1h par vol (jointure as-of, par aéroport).
 
-    ``weather_age_minutes`` = âge à T-2h. Si ``max_age`` est fourni, les observations plus
+    ``weather_age_minutes`` = âge à T-1h. Si ``max_age`` est fourni, les observations plus
     anciennes sont remplacées par ``NaN`` (valeur du seuil : décision en attente, jamais codée
     en dur ici). L'ordre des lignes de ``flights`` est conservé.
     """
@@ -119,4 +120,4 @@ def assert_no_future_weather(joined: pd.DataFrame) -> None:
     """Garde-fou anti-fuite : aucune observation postérieure au cutoff."""
     after = joined["weather_observed_utc"] > joined["feature_cutoff_utc"]
     if bool(after.any()):
-        raise ValueError(f"{int(after.sum())} observations météo postérieures à T-2h")
+        raise ValueError(f"{int(after.sum())} observations météo postérieures à T-1h")

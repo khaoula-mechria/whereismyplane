@@ -103,7 +103,12 @@ def test_weather_after_cutoff_is_rejected_and_old_weather_is_masked() -> None:
     obs = pd.DataFrame(
         {
             "airport": ["JFK"],
-            "observed_utc": pd.to_datetime(["2024-01-01T09:00:00"]),  # 60 min avant le cutoff 10:00
+            # 60 min avant l'instant de coupure (départ 12:00 UTC - horizon de config)
+            "observed_utc": [
+                pd.Timestamp("2024-01-01T12:00:00")
+                - config.PREDICTION_HORIZON
+                - pd.Timedelta(hours=1)
+            ],
             "weather_station": ["74486094789"],
             "temperature_c": [1.0],
             "dewpoint_c": [0.0],

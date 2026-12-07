@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from aeropulse import config
 from aeropulse.data import clean, validate, weather
 
 
@@ -53,11 +54,13 @@ def test_target_is_strict_and_ml_eligibility() -> None:
     assert out["ml_eligible"].tolist() == [True, True, True, False, False]
 
 
-def test_source_weather_is_replaced_by_t2h_weather() -> None:
+def test_source_weather_is_replaced_by_noaa_weather_at_the_horizon() -> None:
     out = clean.prepare_flights(_raw(), _obs())
     assert (out["temperature_c"] == 5.6).all()  # NOAA, pas la valeur 99 du fichier
-    assert (out["feature_cutoff_utc"] == pd.Timestamp("2024-01-01T03:00:00")).all()
-    assert (out["weather_age_minutes"] == 9).all()
+    cutoff = pd.Timestamp("2024-01-01T05:00:00") - config.PREDICTION_HORIZON
+    assert (out["feature_cutoff_utc"] == cutoff).all()
+    age = (cutoff - pd.Timestamp("2024-01-01T02:51:00")).total_seconds() / 60
+    assert (out["weather_age_minutes"] == age).all()
     assert not out["weather_missing"].any()
     assert len(out) == 5 and out["year"].eq(2024).all()
 

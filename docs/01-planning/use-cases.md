@@ -32,8 +32,8 @@ flowchart LR
 
 - **Acteur** : Utilisateur. **Exigences** : FR-14, FR-16.
 - **Préconditions** : endpoints actifs (voir UC-08).
-- **Scénario nominal** : l'utilisateur renseigne un vol, soit en **saisie manuelle**, soit en **rejouant un vol de la période de test** (D-02, [ADR-0013](../05-decisions/adr/0013-mvp-api-usage-scope.md)) ; le backend valide, complète les variables (météo = dernière observation historique ≤ T-2h, sous condition D-01), appelle le modèle de classification, renvoie probabilité, décision et explications (pas de durée de retard estimée, ADR-0017).
-- **Blocage possible** : si la météo à T-2h ne peut pas être reconstruite ([dataset-card.md](../dataset-card.md)), ce cas d'utilisation ne démarre pas et le blocage est signalé.
+- **Scénario nominal** : l'utilisateur renseigne un vol, soit en **saisie manuelle**, soit en **rejouant un vol de la période de test** (D-02, [ADR-0013](../05-decisions/adr/0013-mvp-api-usage-scope.md)) ; le backend valide, complète les variables (météo = dernière observation historique ≤ T-1h, sous condition D-01), appelle le modèle de classification, renvoie probabilité, décision et explications (pas de durée de retard estimée, ADR-0017).
+- **Blocage possible** : si la météo à T-1h ne peut pas être reconstruite ([dataset-card.md](../dataset-card.md)), ce cas d'utilisation ne démarre pas et le blocage est signalé.
 - **Alternatives** : entrée invalide → erreur 400 détaillée ; compagnie ou itinéraire inconnus de l'entraînement → prédiction avec avertissement ou refus (à décider) ; endpoints arrêtés → message de service indisponible.
 - **Exemple de résultat** :
 

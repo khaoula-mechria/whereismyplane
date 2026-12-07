@@ -1,6 +1,6 @@
 # ADR-0003 — Horizon de prédiction T-2h et prévention des fuites
 
-- **Statut** : Acceptée (synthèse du projet)
+- **Statut** : **Remplacée pour l'horizon par [ADR-0023](0023-horizon-t-minus-1h.md)** (2026-12-07 : T-1h) ; les règles de prévention des fuites restent en vigueur, appliquées à T-1h
 - **Date** : 2026-11-05 (formalisation)
 
 ## Contexte

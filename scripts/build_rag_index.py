@@ -6,7 +6,7 @@ par défaut ``build/rag/docs_index.json`` (ignoré par git). Aucune ressource AW
 
 Commandes :
 - ``uv run python scripts/build_rag_index.py`` — construire l'index ;
-- ``uv run python scripts/build_rag_index.py --query "qu'est-ce que l'horizon T-2h ?"`` — construire
+- ``uv run python scripts/build_rag_index.py --query "qu'est-ce que l'horizon T-1h ?"`` — construire
   puis afficher les passages trouvés (contrôle manuel).
 
 Pour l'utiliser en local avec ``/v1/chat`` : ``AEROPULSE_RAG_INDEX=build/rag/docs_index.json``.

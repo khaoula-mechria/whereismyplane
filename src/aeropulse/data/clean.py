@@ -1,7 +1,8 @@
-"""Préparation des vols : cible recalculée, météo NOAA à T-2h (CMP-02, FR-02, FR-06, D-19).
+"""Préparation des vols : cible recalculée, météo NOAA à T-1h (CMP-02, FR-02, FR-06, D-19).
 
-- Les colonnes météo du fichier Mostly Right (cutoff T-1h) sont **écartées** (fuite) ;
-  la météo vient de NOAA par jointure as-of ≤ T-2h.
+- Les colonnes météo du fichier Mostly Right (cutoff T-1h) sont **recalculées** depuis NOAA par
+  jointure as-of ≤ T-1h (ADR-0023) : même instant de coupure, plus la pression et les
+  observations spéciales SPECI ; vérifié le 2026-12-07 : même observation pour 95,2 % des vols.
 - ``is_delayed`` = ``departure_delay_minutes > 15`` (strict), recalculé ; ``departure_delayed_15``
   (≥ 15) n'est pas utilisée.
 - Annulés et déroutés restent dans le fichier (statistiques descriptives) mais

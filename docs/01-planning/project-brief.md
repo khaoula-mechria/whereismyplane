@@ -1,6 +1,6 @@
 # AeroPulse (anciennement FlightWise) — Project brief
 
-> Statut : décisions D-01 à D-17 arbitrées ; vérifications techniques en attente (dataset, météo T-2h, modèle Bedrock, coûts). Légende : **[Confirmé]** = arbitré ou issu de la synthèse ; **[Hypothèse A-xx]** = supposé ; **[Inconnu U-xx]** = information manquante ; **[À vérifier]** = annoncé, non contrôlé. Listes complètes dans [scope-and-constraints.md](scope-and-constraints.md).
+> Statut : décisions D-01 à D-17 arbitrées ; vérifications techniques en attente (dataset, météo T-1h, modèle Bedrock, coûts). Légende : **[Confirmé]** = arbitré ou issu de la synthèse ; **[Hypothèse A-xx]** = supposé ; **[Inconnu U-xx]** = information manquante ; **[À vérifier]** = annoncé, non contrôlé. Listes complètes dans [scope-and-constraints.md](scope-and-constraints.md).
 
 ## 1. Problème
 
@@ -11,7 +11,7 @@ AeroPulse répond à quatre questions :
 | Question | Réponse apportée |
 |---|---|
 | Ce vol sera-t-il en retard de plus de 15 minutes ? | Classification (probabilité + décision) |
-| De combien de minutes sera-t-il en retard ? | **Reporté** : la régression est suspendue ([ADR-0017](../05-decisions/adr/0017-regression-postponed.md)), peu informative à T-2h avec les variables actuelles ; peut être ajoutée plus tard |
+| De combien de minutes sera-t-il en retard ? | **Reporté** : la régression est suspendue ([ADR-0017](../05-decisions/adr/0017-regression-postponed.md)), peu informative à T-1h avec les variables actuelles ; peut être ajoutée plus tard |
 | Pourquoi cette prédiction ? | Explications SHAP (influence, pas causalité) |
 | Que disent les données sur une compagnie, un aéroport, un itinéraire ? | Statistiques calculées par Athena, présentées par un tableau de bord et un assistant |
 
@@ -46,7 +46,7 @@ Détail dans [scope-and-constraints.md](scope-and-constraints.md).
 
 ## 6. Résultats attendus
 
-1. Un jeu de données propre et catalogué, sans fuite temporelle (T-2h).
+1. Un jeu de données propre et catalogué, sans fuite temporelle (T-1h).
 2. Un modèle de classification évalué contre une baseline, expliqué par SHAP.
 3. Une application web déployée par code (CDK), arrêtable pour limiter les coûts.
 4. Un assistant qui ne répond avec des chiffres que s'ils proviennent d'un outil, en citant source et période.

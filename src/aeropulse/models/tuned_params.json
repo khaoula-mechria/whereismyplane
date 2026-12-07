@@ -1,5 +1,5 @@
 {
-  "note": "S\u00e9lectionn\u00e9s sur la validation (recherche al\u00e9atoire, graine 42, 12 essais) ; test non lu.",
+  "note": "S\u00e9lectionn\u00e9s sur la validation (recherche al\u00e9atoire, graine 42, 12 essais) ; test non lu. Rev\u00e9rifi\u00e9s le 2026-12-07 \u00e0 T-1h (ADR-0023) : validation crois\u00e9e temporelle sur l'entra\u00eenement, 31 essais ; meilleur essai 0,331 de PR-AUC moyenne contre 0,328 pour ces param\u00e8tres, mais 0,383 contre 0,388 sur la validation : param\u00e8tres conserv\u00e9s (model-report.md \u00a713).",
   "classification": {
     "max_depth": 4,
     "learning_rate": 0.1,

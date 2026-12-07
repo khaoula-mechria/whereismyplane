@@ -24,7 +24,7 @@ sequenceDiagram
             LP->>S3: lit releases/current.json
             S3-->>LP: version active (bundle téléchargé et vérifié par SHA-256 si elle change)
         end
-        LP->>LP: Construit les variables T-2h (ou lit le vol rejoué)
+        LP->>LP: Construit les variables T-1h (ou lit le vol rejoué)
         LP->>LP: Probabilité + SHAP (modèle en processus), applique le seuil
         LP-->>AG: 200 + prédiction + explications + model_versions
     end
@@ -78,7 +78,7 @@ sequenceDiagram
     participant BR as Bedrock
     participant KB as Knowledge Base
 
-    U->>LA: "Que signifie T-2h ?"
+    U->>LA: "Que signifie T-1h ?"
     LA->>BR: message + outils + accès documentaire
     BR->>KB: recherche
     KB-->>BR: passages + références

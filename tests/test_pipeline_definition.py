@@ -87,3 +87,27 @@ def test_processed_output_is_the_fixed_athena_prefix() -> None:
     }
     assert outputs["processed"] == "s3://bucket-x/processed"
     assert "Execution.PipelineExecutionId" in json.dumps(outputs["ml"])  # traçabilité par exécution
+
+
+def test_training_job_receives_the_tuned_hyperparameters() -> None:
+    from aeropulse.models import final
+
+    train = next(s for s in DEF["Steps"] if s["Name"] == "Train")
+    sent = {k: json.loads(v) for k, v in train["Arguments"]["HyperParameters"].items()}
+    tuned = json.loads(final.PARAMS_PATH.read_text(encoding="utf-8"))["classification"]
+    assert sent == tuned
+    assert all(isinstance(v, str) for v in train["Arguments"]["HyperParameters"].values())
+
+
+def test_training_metrics_regexes_read_the_train_job_summary() -> None:
+    from pipelines.sagemaker.pipeline import TRAINING_METRICS
+
+    train = next(s for s in DEF["Steps"] if s["Name"] == "Train")
+    definitions = train["Arguments"]["AlgorithmSpecification"]["MetricDefinitions"]
+    assert [d["Name"] for d in definitions] == list(TRAINING_METRICS)
+    summary = json.dumps(
+        {name: 0.25 + i / 100 for i, name in enumerate(TRAINING_METRICS)}, indent=2
+    )
+    for i, d in enumerate(definitions):
+        match = re.search(d["Regex"], summary)
+        assert match is not None and float(match.group(1)) == 0.25 + i / 100

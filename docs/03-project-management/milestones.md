@@ -21,7 +21,7 @@ Estimations indicatives sans marge ; date limite et temps disponible non fournis
 | Jalon | Livrables | Critères (références) |
 |---|---|---|
 | M0 | Dépôt structuré, CI verte, AWS Budgets (50/80/100 % de 100 USD), config centrale, estimation de coûts approuvée | Lint et tests en CI ; AC-18 (budget), AC-25 ; **G0 franchi** |
-| M1 | Source/licence documentées, `data-dictionary.md` complété, faisabilité T-2h établie, zones raw/processed/analytics, agrégats, requêtes paramétrées | AC-01, AC-02, AC-13, AC-23, AC-24 ; G1 franchi |
+| M1 | Source/licence documentées, `data-dictionary.md` complété, faisabilité T-1h établie, zones raw/processed/analytics, agrégats, requêtes paramétrées | AC-01, AC-02, AC-13, AC-23, AC-24 ; G1 franchi |
 | M2 | `ml_dataset` avec découpage chronologique aux dates réelles | AC-03, AC-04 ; G2 franchi |
 | M3 | Modèles, métriques, SHAP, rapport de modélisation, cibles de qualité fixées (D-22) | AC-05, AC-07 (AC-06 suspendu, ADR-0017) ; G3 franchi |
 | M4 | Pipeline SageMaker, modèles dans le registry, un bundle promu et servi par la Lambda (ADR-0018, acceptée le 2026-11-25 ; à l'origine : un endpoint testé puis supprimé) | AC-09, partie de AC-10 |

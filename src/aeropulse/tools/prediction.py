@@ -30,7 +30,7 @@ _FLIGHT = {
 }
 PREDICT = ToolSpec(
     name="predict_flight_delay",
-    description="Probabilité qu'un vol parte avec plus de 15 min de retard, estimée 2 h avant "
+    description="Probabilité qu'un vol parte avec plus de 15 min de retard, estimée 1 h avant "
     "le départ (saisie d'un vol, ou rejeu d'un vol de 2025 par flight_id).",
     properties=_FLIGHT,
 )

@@ -5,7 +5,7 @@ Chaque attribut est relié à une exigence, une tactique d'architecture et une v
 | Attribut | Importance | Exigence | Tactique | Vérification |
 |---|---|---|---|---|
 | **Exactitude / véracité** des chiffres | Critique | FR-21, NFR-06 | Tool Calling, requêtes prédéfinies, sources citées | AC-14, AC-17 |
-| **Intégrité des données** (pas de fuite) | Critique | FR-07, NFR-08 | Contrat T-2h, tests de non-fuite, split chronologique | AC-03, AC-04 |
+| **Intégrité des données** (pas de fuite) | Critique | FR-07, NFR-08 | Contrat T-1h, tests de non-fuite, split chronologique | AC-03, AC-04 |
 | **Sécurité** | Élevée | NFR-03 | Moindre privilège, listes blanches, lecture seule, OIDC pour la CI | AC-15, AC-19 |
 | **Maîtrise des coûts** (100 USD/mois) | Élevée | NFR-04 | Budgets 50/80/100 %, estimation avant déploiement, endpoints temporaires, plafonds de boucle LLM, limitation de débit, vérification régulière | AC-18, AC-25 |
 | **Reproductibilité** | Élevée | NFR-01, NFR-02 | Versions verrouillées, graines, IaC | AC-12 |

@@ -6,8 +6,8 @@ Format : chaque critère est vérifiable (test automatique ou contrôle manuel d
 |---|---|---|---|
 | AC-01 | FR-01, FR-05 | Le nombre de lignes de la zone raw est identique à celui du fichier source ; le dictionnaire de données couvre 100 % des colonnes | Test + revue |
 | AC-02 | FR-02, NFR-08 | Après nettoyage : 0 doublon sur la clé d'un vol, 0 date invalide, colonnes critiques sans valeur manquante non traitée ; rapport de validation produit | Test de validation |
-| AC-03 | FR-06, FR-07 | Aucune colonne de la liste interdite (heure réelle de départ, retard réel, informations d'arrivée, météo postérieure à T-2h) n'est dans les variables ; le test de non-fuite échoue si on en ajoute une | Test automatique |
-| AC-04 | FR-07 | Toute statistique historique d'un vol est calculée uniquement avec des vols dont l'heure de départ est antérieure à T-2h de ce vol | Test sur cas construits |
+| AC-03 | FR-06, FR-07 | Aucune colonne de la liste interdite (heure réelle de départ, retard réel, informations d'arrivée, météo postérieure à T-1h) n'est dans les variables ; le test de non-fuite échoue si on en ajoute une | Test automatique |
+| AC-04 | FR-07 | Toute statistique historique d'un vol est calculée uniquement avec des vols dont l'heure de départ est antérieure à T-1h de ce vol | Test sur cas construits |
 | AC-05 | FR-08, FR-09 | Le meilleur modèle de classification dépasse la baseline sur PR-AUC (jeu de test chronologique) ; cible chiffrée fixée après l'étape 4 | Rapport d'évaluation |
 | AC-06 | — | **Suspendu le 2026-11-14 (ADR-0017)** : modèle de régression reporté ; critère à rétablir si la régression est ajoutée. Historique : MAE 22,06 min contre 22,17 min pour la meilleure baseline sur le test, écart non significatif | — |
 | AC-07 | FR-10 | Le seuil de décision est choisi sur la validation et documenté ; le jeu de test n'est utilisé qu'une fois pour l'évaluation finale | Revue du notebook/rapport |
@@ -27,7 +27,7 @@ Format : chaque critère est vérifiable (test automatique ou contrôle manuel d
 | AC-21 | FR-18 | L'interface (en français) affiche la période réelle, les aéroports réellement couverts et l'avertissement sur les prédictions | Contrôle visuel |
 | AC-22 | FR-23 | (Optionnel) Une question documentaire renvoie une réponse avec le passage source ; une question analytique n'utilise pas le RAG | Jeu d'évaluation |
 | AC-23 | FR-26 | Source exacte, version et licence du dataset consignées dans `dataset-card.md` ; chaque caractéristique annoncée est marquée vérifiée ou écartée avec la valeur réelle | Revue du document |
-| AC-24 | FR-27 | Un rapport de faisabilité établit si, pour chaque vol, la dernière observation météo ≤ T-2h est retrouvable (taux de couverture et âge maximal mesurés) ; en cas d'échec, blocage signalé et aucune donnée artificielle | Rapport (T1.5) |
+| AC-24 | FR-27 | Un rapport de faisabilité établit si, pour chaque vol, la dernière observation météo ≤ T-1h est retrouvable (taux de couverture et âge maximal mesurés) ; en cas d'échec, blocage signalé et aucune donnée artificielle | Rapport (T1.5) |
 | AC-25 | NFR-04 | L'estimation de coûts de `cost-estimate.md` est complétée à partir des tarifs officiels `us-east-1`, scénario pessimiste inclus, comparée à 100 USD/mois et approuvée avant le premier déploiement payant | Revue du document (G0) |
 
 ## Traçabilité inverse

@@ -5,11 +5,11 @@
 
 ## Principes non négociables
 
-- Prédiction à **T-2h** : aucune information postérieure à cet instant dans les variables.
+- Prédiction à **T-1h** : aucune information postérieure à cet instant dans les variables.
 - Séparation train / validation / test **chronologique**.
 - Le LLM n'invente aucun chiffre : tout passe par des outils contrôlés (pas de SQL libre).
 - **Local d'abord** : valider données et modèles avant d'activer des ressources AWS payantes.
-- Dataset de référence NYC Flight Delays and Weather (2023–2025), JFK/EWR/LGA ; vols issus du Parquet Mostly Right (compte Pro du propriétaire, ADR-0016 amendé le 2026-11-13) ; météo **reconstruite depuis NOAA Global Hourly** avec cutoff T-2h, car le fichier publié a un cutoff de T-1h. Caractéristiques à vérifier sur les données réelles ; couverture et limites à signaler dans l'interface.
+- Dataset de référence NYC Flight Delays and Weather (2023–2025), JFK/EWR/LGA ; vols issus du Parquet Mostly Right (compte Pro du propriétaire, ADR-0016 amendé le 2026-11-13) ; météo **reconstruite depuis NOAA Global Hourly** avec cutoff T-1h, car le fichier publié a un cutoff de T-1h. Caractéristiques à vérifier sur les données réelles ; couverture et limites à signaler dans l'interface.
 - **Pas d'abonnement** ; pas de prévisions météo dans le MVP (observations uniquement).
 - **Budget** : 100 USD/mois maximum, région `us-east-1` ; aucun déploiement payant avant estimation des coûts ([cost-estimate.md](04-quality/cost-estimate.md)).
 
@@ -29,8 +29,8 @@
   - volumes réels vérifiés (vols par mois, aéroports, période) et comparés aux chiffres publiés par Mostly Right (annoncés, non vérifiés) ;
   - source exacte et **licences BTS/NOAA** documentées ([dataset-card.md](dataset-card.md)) ;
   - test de réplication sur l'échantillon public de 500 lignes (2023-01-01) réussi ;
-  - possibilité de reconstruire la météo disponible à T-2h vérifiée sur les observations NOAA (sinon : blocage signalé, aucune donnée artificielle) ;
-  - `docs/data-dictionary.md` complété : chaque colonne avec sa signification, son type et sa disponibilité à T-2h ;
+  - possibilité de reconstruire la météo disponible à T-1h vérifiée sur les observations NOAA (sinon : blocage signalé, aucune donnée artificielle) ;
+  - `docs/data-dictionary.md` complété : chaque colonne avec sa signification, son type et sa disponibilité à T-1h ;
   - problèmes de qualité listés (doublons, valeurs manquantes, incohérences).
 
 ### Étape 2 — Pipeline de préparation
@@ -43,13 +43,13 @@
   - zones raw / processed / analytics en Parquet ;
   - pipeline relançable de bout en bout.
 
-### Étape 3 — Variables T-2h et cibles
+### Étape 3 — Variables T-1h et cibles
 - **Où** : local
 - **Dépend de** : 2
 - **Résultat attendu** : dataset ML sans fuite de données.
 - **Critères de fin** :
   - cibles `is_delayed` (`dep_delay > 15`) et `dep_delay` (négatifs conservés) ;
-  - choix météo à T-2h tranché et documenté (prévision ou dernière observation) ;
+  - choix météo à T-1h tranché et documenté (prévision ou dernière observation) ;
   - statistiques historiques calculées uniquement sur les vols antérieurs ;
   - test de non-fuite qui passe ;
   - découpage chronologique train / validation / test défini.
@@ -113,7 +113,7 @@
 
 ## Risques à surveiller
 
-- Fuite de données via la météo ou les statistiques historiques (le cutoff du dataset publié est T-1h, pas T-2h).
+- Fuite de données via la météo ou les statistiques historiques (le cutoff du dataset publié est T-1h, pas T-1h).
 - Licence de la table Mostly Right non établie (`license` null ; usage local, pas de redistribution) ; licence NOAA lue (ouverte, attribution) ; prévisions archivées non disponibles ou non vérifiées.
 - Volume limité par route et par compagnie : prévoir un seuil minimal d'échantillons dans les outils statistiques.
 - Coûts AWS (plafond 100 USD/mois) : endpoints SageMaker laissés actifs, Knowledge Base, ressources oubliées. Les alertes AWS Budgets ne coupent pas les dépenses.

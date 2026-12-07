@@ -1,5 +1,7 @@
 # Étude de faisabilité — acquisition du dataset (sans abonnement)
 
+> **Horizon modifié le 2026-12-07** : le projet prédit désormais à **T-1h** ([ADR-0023](05-decisions/adr/0023-horizon-t-minus-1h.md)). Ce document décrit des analyses et des mesures faites **à T-2h** ; elles sont conservées comme historique, sans réécriture.
+
 > Statut : **étude terminée, aucune implémentation.** Décision proposée dans [ADR-0016](05-decisions/adr/0016-dataset-acquisition-strategy.md), **en attente de votre approbation**. Rien n'a été téléchargé hors de l'échantillon public de 500 lignes et de quelques en-têtes de fichiers ; aucun abonnement, aucune ressource AWS.
 
 Légende : **[V]** vérifié (source indiquée) · **[H]** hypothèse · **[?]** non résolu · **[NV]** non vérifié (annoncé par une page ou un sous-agent sans preuve directe).

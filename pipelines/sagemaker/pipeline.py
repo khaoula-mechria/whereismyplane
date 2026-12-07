@@ -11,9 +11,38 @@ Les valeurs (bucket, rôle, image) peuvent être des jetons CDK : la définition
 
 from __future__ import annotations
 
+import json
+from importlib import resources
 from typing import Any
 
 PIPELINE_NAME = "aeropulse-training"
+# Métriques publiées par le job d'entraînement (console SageMaker et CloudWatch, espace
+# ``/aws/sagemaker/TrainingJobs``) : lues dans le résumé JSON que ``train_job`` imprime.
+TRAINING_METRICS = (
+    "validation_pr_auc",
+    "validation_roc_auc",
+    "validation_f1",
+    "validation_precision",
+    "validation_recall",
+    "threshold",
+)
+
+
+def training_hyperparameters() -> dict[str, str]:
+    """Hyperparamètres du classifieur (``tuned_params.json``), en chaînes comme l'exige SageMaker.
+
+    Passés au job d'entraînement, qui les applique (``train_job``) : ils sont donc affichés dans la
+    console avec la valeur réellement utilisée. Source unique : le fichier du paquet.
+    """
+    raw = resources.files("aeropulse.models").joinpath("tuned_params.json").read_text("utf-8")
+    params: dict[str, Any] = json.loads(raw)["classification"]
+    return {k: json.dumps(v) for k, v in sorted(params.items())}
+
+
+def metric_definitions() -> list[dict[str, str]]:
+    return [{"Name": name, "Regex": f'"{name}": ([0-9.eE+-]+)'} for name in TRAINING_METRICS]
+
+
 # Quotas du compte en eu-north-1 (vérifiés le 2026-12-03) : ml.t3.large a un quota de Processing ;
 # aucun type CPU n'a de quota d'entraînement (ml.m5.large demandé). Surchargeable au lancement
 # (``aeropulse_aws.py start-pipeline --training-instance ...``).
@@ -123,7 +152,12 @@ def build_definition(
         "Type": "Training",
         "Arguments": {
             # Pas de ContainerEntrypoint : l'image reçoit l'argument « train » (entrypoint.sh).
-            "AlgorithmSpecification": {"TrainingImage": image_uri, "TrainingInputMode": "File"},
+            "AlgorithmSpecification": {
+                "TrainingImage": image_uri,
+                "TrainingInputMode": "File",
+                "MetricDefinitions": metric_definitions(),
+            },
+            "HyperParameters": training_hyperparameters(),
             "RoleArn": role_arn,
             "InputDataConfig": [
                 {
@@ -193,7 +227,7 @@ def build_definition(
         "Arguments": {
             "ModelPackageGroupName": model_package_group,
             "ModelPackageDescription": (
-                "Classifieur XGBoost retard > 15 min à T-2h ; bundle de service (modèle + tables)"
+                "Classifieur XGBoost retard > 15 min à T-1h ; bundle de service (modèle + tables)"
             ),
             "ModelApprovalStatus": "PendingManualApproval",
             "InferenceSpecification": {

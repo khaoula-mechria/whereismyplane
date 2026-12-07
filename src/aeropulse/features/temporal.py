@@ -1,4 +1,4 @@
-"""Variables calendaires et horaires connues à T-2h (T3.3).
+"""Variables calendaires et horaires connues à T-1h (T3.3).
 
 Heure, jour de semaine, saison, jour férié américain : tout est connu à l'avance.
 """

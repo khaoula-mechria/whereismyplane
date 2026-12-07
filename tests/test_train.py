@@ -134,3 +134,75 @@ def test_final_evaluation_is_single_use_and_needs_flag(tmp_path: Path) -> None:
     assert set(report["artifact_sha256"]) == set(final_evaluation.ARTIFACTS)
     with pytest.raises(final_evaluation.AlreadyEvaluatedError):
         final_evaluation.run(path, tmp_path / "m", final_evaluation=True)
+
+
+def _dated_ml(n: int = 1200) -> pd.DataFrame:
+    ml = _ml(n)
+    days = pd.date_range("2023-01-01", "2024-06-30", periods=n // 3).strftime("%Y-%m-%d")
+    later = pd.date_range("2024-07-01", "2025-07-31", periods=n - n // 3).strftime("%Y-%m-%d")
+    ml["flight_date"] = list(days) + list(later)
+    ml["split"] = ["train"] * (n // 3) + ["validation"] * (n // 3) + ["test"] * (n - 2 * (n // 3))
+    return ml
+
+
+def test_temporal_folds_never_evaluate_before_fitting() -> None:
+    from aeropulse.models import tune
+
+    dates = pd.Series(pd.date_range("2023-01-01", "2024-06-30", freq="D"))
+    folds = tune.temporal_folds(dates)
+    assert len(folds) == tune.CV_FOLDS
+    starts = []
+    for fit, held in folds:
+        assert dates[fit].max() < dates[held].min()
+        assert not (fit & held).any()
+        starts.append(dates[held].min())
+    assert starts == sorted(starts)
+    assert str(dates[folds[-1][1]].max().date()) == "2024-06-30"
+
+
+def test_temporal_cv_reads_neither_validation_nor_test(tmp_path: Path) -> None:
+    from aeropulse.models import tune
+
+    ml = _dated_ml()
+    path = tmp_path / "ml.parquet"
+    ml.to_parquet(path, index=False)
+    start = {"max_depth": 4, "learning_rate": 0.1, "min_child_weight": 5}
+    r1 = tune.run_temporal_cv(path, trials=2, max_trees=15, start_params=start)
+    assert r1["validation_used"] is False and r1["trials"] == 3
+    assert r1["log"][0]["is_start"] and r1["log"][0]["params"] == start
+    for split in ("validation", "test"):
+        ml.loc[ml["split"] == split, "is_delayed"] = True  # étiquettes altérées
+    alt = tmp_path / "alt.parquet"
+    ml.to_parquet(alt, index=False)
+    r2 = tune.run_temporal_cv(alt, trials=2, max_trees=15, start_params=start)
+    assert [t["mean_pr_auc"] for t in r1["log"]] == pytest.approx(
+        [t["mean_pr_auc"] for t in r2["log"]], rel=1e-3
+    )
+
+
+def test_train_job_applies_hyperparameters_and_rejects_unknown(tmp_path: Path) -> None:
+    from aeropulse.mlops import train_job
+
+    assert train_job.read_hyperparameters(tmp_path / "absent.json") is None
+    hp = tmp_path / "hp.json"
+    hp.write_text(json.dumps({"max_depth": "6", "learning_rate": "0.05"}), encoding="utf-8")
+    params = train_job.read_hyperparameters(hp)
+    assert params == {"max_depth": 6, "learning_rate": 0.05}
+    assert isinstance(params["max_depth"], int)
+    for bad in ({"booster": '"dart"'}, {"max_depth": '"6"'}, {"max_depth": "6.5"}):
+        hp.write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(ValueError):
+            train_job.read_hyperparameters(hp)
+
+
+def test_final_uses_given_classification_params(tmp_path: Path) -> None:
+    from aeropulse.models import final
+
+    ml = _ml()
+    path = tmp_path / "ml.parquet"
+    ml.to_parquet(path, index=False)
+    given = {"max_depth": 3, "learning_rate": 0.2, "n_estimators": 12}
+    report = final.run(path, tmp_path / "m", classification_params=given)
+    assert report["classification_params"] == given
+    meta = json.loads((tmp_path / "m" / "meta.json").read_text(encoding="utf-8"))
+    assert meta["params"]["classification"] == given

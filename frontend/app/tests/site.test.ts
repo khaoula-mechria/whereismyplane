@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { boardState, clockText, firstUpcoming, riskAvailableAt, toMinutes } from "../src/data/board";
+import { HORIZON_LABEL, HORIZON_MIN } from "../src/config";
 import { DataUnavailableError, createSiteData, dataUrl } from "../src/data/site";
 import { questionKey } from "../src/pages/assistant";
 import { normalize, searchFlights } from "../src/data/search";
@@ -44,7 +45,7 @@ describe("routes", () => {
   });
 });
 
-describe("tableau des départs : horloge et règle T-2h", () => {
+describe("tableau des départs : horloge et règle T-1h", () => {
   it("conversions d'heure", () => {
     expect(toMinutes("05:15")).toBe(315);
     expect(clockText(315)).toBe("05:15");
@@ -53,11 +54,13 @@ describe("tableau des départs : horloge et règle T-2h", () => {
     expect(() => toMinutes("5h15")).toThrow();
   });
 
-  it("risque visible seulement à partir de 2 h avant le départ", () => {
-    expect(boardState("10:00", 5, toMinutes("07:55"))).toBe("early");
-    expect(boardState("10:00", 5, toMinutes("08:00"))).toBe("estimated");
-    expect(riskAvailableAt("10:00")).toBe(toMinutes("08:00"));
-    expect(riskAvailableAt("01:00")).toBe(0);
+  it("risque visible seulement à partir de 1 h avant le départ (ADR-0023)", () => {
+    expect(HORIZON_MIN).toBe(60);
+    expect(HORIZON_LABEL).toBe("T-1h");
+    expect(boardState("10:00", 5, toMinutes("08:59"))).toBe("early");
+    expect(boardState("10:00", 5, toMinutes("09:00"))).toBe("estimated");
+    expect(riskAvailableAt("10:00")).toBe(toMinutes("09:00"));
+    expect(riskAvailableAt("00:30")).toBe(0);
   });
 
   it("résultat réel seulement une fois le vol parti (heure programmée + retard)", () => {
@@ -112,7 +115,7 @@ describe("formats", () => {
   });
 
   it("questions de l'assistant comparées sans casse ni ponctuation", () => {
-    expect(questionKey("What does 'T-2h' mean?")).toBe(questionKey("what does t 2h mean"));
+    expect(questionKey("What does 'T-1h' mean?")).toBe(questionKey("what does t 1h mean"));
   });
 });
 

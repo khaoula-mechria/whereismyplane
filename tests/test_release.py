@@ -58,3 +58,19 @@ def test_release_drops_regression_and_predictor_matches_training_path(tmp_path: 
     assert len(explanation) == 2 and len(explanation[0]["contributions"]) >= 3
     with pytest.raises(ValueError):
         pred.predict(rows.drop(columns=[config.FEATURE_COLUMNS[0]]))
+
+
+def test_predictor_refuses_a_model_trained_for_another_horizon(tmp_path: Path) -> None:
+    # ADR-0023 : un bundle T-2h ne doit jamais être servi avec des variables calculées à T-1h.
+    ml = _ml()
+    path = tmp_path / "ml.parquet"
+    ml.to_parquet(path, index=False)
+    final.run(path, tmp_path / "m")
+    meta_path = tmp_path / "m" / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert meta["horizon_hours"] == config.PREDICTION_HORIZON.total_seconds() / 3600
+    meta["horizon_hours"] = 2.0
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+    release.export_release(tmp_path / "m", tmp_path / "rel")
+    with pytest.raises(ValueError, match="horizon"):
+        predict.Predictor(tmp_path / "rel")

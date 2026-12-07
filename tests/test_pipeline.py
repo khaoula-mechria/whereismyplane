@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from aeropulse import config
 from aeropulse.data import pipeline, validate
 
 NOAA_HEADER = '"STATION","DATE","REPORT_TYPE","TMP","DEW","WND","VIS","CIG","SLP"'
@@ -34,7 +35,11 @@ def _write_inputs(raw_dir: Path, n: int = 40) -> None:
     flights.to_parquet(raw_dir / "nyc_flight_delays_ml.parquet", index=False)
     noaa = raw_dir / "noaa" / "2024"
     noaa.mkdir(parents=True)
-    fields = ["74486094789", "2024-01-01T09:51:00", "FM-15", "+0056,5", "-0028,5"]
+    # 9 min avant l'instant de coupure (départ 12:00 UTC - horizon de config)
+    observed = (
+        pd.Timestamp("2024-01-01T12:00:00") - config.PREDICTION_HORIZON - pd.Timedelta(minutes=9)
+    )
+    fields = ["74486094789", observed.strftime("%Y-%m-%dT%H:%M:%S"), "FM-15", "+0056,5", "-0028,5"]
     fields += ["260,5,N,0041,5", "016093,5,N,5", "01524,5,M,N", "10163,5"]
     row = ",".join(f'"{f}"' for f in fields)
     (noaa / "JFK_74486094789.csv").write_text(f"{NOAA_HEADER}\n{row}\n", encoding="utf-8")

@@ -1,6 +1,6 @@
 # Diagramme entité-relation (lac de données)
 
-Modèle **logique de conception**, colonnes indicatives. Le schéma réel est documenté ailleurs : les 33 colonnes du fichier de vols dans [data-dictionary.md](../../data-dictionary.md), les variables du jeu ML dans `config.FEATURE_COLUMNS`, les tables physiques dans [database-design.md](../database-design.md) (§0). Écarts connus avec l'implémentation : la météo vient d'une source séparée (NOAA Global Hourly, observations horodatées en UTC, jointes à T-2h), ce qui correspond à `WEATHER_OBS` ; il n'y a pas de tables `AIRLINES` ni `AIRPORTS` (codes portés par les vols) ; les agrégats exportés (`data/analytics/{carrier,airport,route}.parquet`) couvrent toute la période (`period_start`, `period_end`, `n_flights`, `n_scored`, `n_delayed`…), les statistiques filtrées par `year` ou `month` étant calculées à la requête sur `processed/flights`.
+Modèle **logique de conception**, colonnes indicatives. Le schéma réel est documenté ailleurs : les 33 colonnes du fichier de vols dans [data-dictionary.md](../../data-dictionary.md), les variables du jeu ML dans `config.FEATURE_COLUMNS`, les tables physiques dans [database-design.md](../database-design.md) (§0). Écarts connus avec l'implémentation : la météo vient d'une source séparée (NOAA Global Hourly, observations horodatées en UTC, jointes à T-1h), ce qui correspond à `WEATHER_OBS` ; il n'y a pas de tables `AIRLINES` ni `AIRPORTS` (codes portés par les vols) ; les agrégats exportés (`data/analytics/{carrier,airport,route}.parquet`) couvrent toute la période (`period_start`, `period_end`, `n_flights`, `n_scored`, `n_delayed`…), les statistiques filtrées par `year` ou `month` étant calculées à la requête sur `processed/flights`.
 
 ```mermaid
 erDiagram
@@ -44,7 +44,7 @@ erDiagram
     }
     ML_DATASET {
         string flight_id PK
-        double features "variables T-2h"
+        double features "variables T-1h"
         int is_delayed "dep_delay > 15"
         double dep_delay
         string split "train, validation, test"

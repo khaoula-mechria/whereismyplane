@@ -1,4 +1,4 @@
-"""Variables T-2h, partagées entre entraînement et service (CMP-05).
+"""Variables T-1h, partagées entre entraînement et service (CMP-05).
 
 Une seule implémentation pour éviter tout écart entre entraînement et prédiction : ``build``
 produit ``ml_dataset`` ; ``serving`` reconstruit les mêmes variables pour un vol saisi ou rejoué.

@@ -1,6 +1,6 @@
 """Service de prédiction indépendant de l'hébergement (Lambda, local, tests).
 
-Valide l'entrée, construit les variables T-2h, appelle un **backend de modèle** (en processus
+Valide l'entrée, construit les variables T-1h, appelle un **backend de modèle** (en processus
 aujourd'hui ; endpoint SageMaker plus tard, derrière le même contrat) et renvoie la réponse de
 ``POST /v1/predict`` : probabilité, décision au seuil figé, version, explications. Aucune durée de
 retard n'est estimée (ADR-0017).

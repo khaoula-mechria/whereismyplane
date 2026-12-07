@@ -1,8 +1,9 @@
 """Constantes centrales du projet (T0.5).
 
-Source unique pour : le seuil de retard, l'horizon T-2h, les colonnes interdites comme
-variables (prévention des fuites, ADR-0003), le seuil d'échantillon minimal (D-16) et les
-stations météo, le découpage chronologique (D-17, ADR-0004) et le contrat de variables (T3.1).
+Source unique pour : le seuil de retard, l'horizon de prédiction (T-1h, ADR-0023), les colonnes
+interdites comme variables (prévention des fuites, ADR-0003), le seuil d'échantillon minimal
+(D-16) et les stations météo, le découpage chronologique (D-17, ADR-0004) et le contrat de
+variables (T3.1).
 """
 
 from __future__ import annotations
@@ -16,9 +17,10 @@ DELAY_THRESHOLD_MINUTES: Final = 15
 """`is_delayed = 1` si `dep_delay > 15` (strict). BTS/Mostly Right utilisent >= 15 : on
 recalcule la cible depuis `dep_delay` (docs/data-acquisition-study.md §2)."""
 
-# --- Horizon de prédiction (ADR-0003) ----------------------------------------------------
-PREDICTION_HORIZON: Final = timedelta(hours=2)
-"""Prédiction faite 2 h avant le départ programmé. Le dataset Mostly Right, lui, utilise 1 h."""
+# --- Horizon de prédiction (ADR-0023, remplace le T-2h d'ADR-0003) -------------------------
+PREDICTION_HORIZON: Final = timedelta(hours=1)
+"""Prédiction faite 1 h avant le départ programmé (T-1h) : même horizon que le cutoff du dataset
+Mostly Right (``feature_cutoff_utc``). Source unique : ne jamais coder cette durée ailleurs."""
 
 LOCAL_TIMEZONE: Final = "America/New_York"
 """Fuseau des heures BTS (heure locale hhmm) pour JFK, EWR et LGA."""
@@ -74,7 +76,7 @@ FORBIDDEN_FEATURE_COLUMNS: Final = frozenset(
 
 
 class LeakageError(ValueError):
-    """Une colonne interdite (information postérieure à T-2h) figure dans les variables."""
+    """Une colonne interdite (information postérieure à l'horizon) figure dans les variables."""
 
 
 def forbidden_columns_in(columns: Iterable[str]) -> list[str]:
@@ -95,7 +97,7 @@ def is_delayed(dep_delay_minutes: float) -> bool:
 
 
 def feature_cutoff(scheduled_departure_utc: datetime) -> datetime:
-    """Instant T-2h : seules les informations connues à cet instant sont autorisées."""
+    """Instant de coupure (T-1h) : seules les informations connues à cet instant sont autorisées."""
     return scheduled_departure_utc - PREDICTION_HORIZON
 
 

@@ -1,6 +1,6 @@
-"""Variables météo connues à T-2h (T3.4, ADR-0009).
+"""Variables météo connues à T-1h (T3.4, ADR-0009).
 
-La jointure (dernière observation ≤ T-2h, âge maximal ``config.MAX_WEATHER_AGE``) est faite dans
+La jointure (dernière observation ≤ T-1h, âge maximal ``config.MAX_WEATHER_AGE``) est faite dans
 ``aeropulse.data.weather`` / ``clean`` ; ici : variables dérivées et garde-fou anti-fuite.
 """
 
@@ -12,7 +12,7 @@ from aeropulse.data.weather import assert_no_future_weather
 
 
 def add_weather_features(flights: pd.DataFrame) -> pd.DataFrame:
-    """Ajoute l'écart température–point de rosée ; vérifie qu'aucune observation n'est > T-2h."""
+    """Ajoute l'écart température–point de rosée ; vérifie qu'aucune observation n'est > T-1h."""
     assert_no_future_weather(flights)
     out = flights.copy()
     out["dewpoint_spread_c"] = out["temperature_c"] - out["dewpoint_c"]

@@ -2,7 +2,7 @@
 
 Calculées uniquement sur le passé strict de chaque vol : seuls les vols des **jours locaux
 précédents** (fenêtre ``config.HISTORY_WINDOW_DAYS``) comptent, jamais ceux du jour même (le
-retard d'un vol du matin n'est pas connu à T-2h d'un vol de midi de façon fiable). En dessous de
+retard d'un vol du matin n'est pas connu à T-1h d'un vol de midi de façon fiable). En dessous de
 ``config.MIN_SAMPLE_SIZE`` vols dans la fenêtre, la statistique est absente (NaN).
 """
 

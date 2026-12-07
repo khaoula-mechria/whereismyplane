@@ -1,5 +1,5 @@
 // Vérification en direct d'un vol : l'API recalcule son risque (`POST /v1/predict`, mode rejeu,
-// mêmes variables T-2h) avec le modèle qu'elle sert. Montre que le backend tourne ; ne remplace
+// mêmes variables T-1h) avec le modèle qu'elle sert. Montre que le backend tourne ; ne remplace
 // jamais le chiffre exporté, il s'affiche à côté et l'écart éventuel est dit (ADR-0022).
 
 import { LIVE_MATCH_TOLERANCE } from "../config";

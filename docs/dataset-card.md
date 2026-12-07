@@ -1,5 +1,7 @@
 # Fiche du dataset — NYC Flight Delays and Weather (2023–2025)
 
+> **Horizon modifié le 2026-12-07** : le projet prédit désormais à **T-1h** ([ADR-0023](05-decisions/adr/0023-horizon-t-minus-1h.md)). Ce document décrit des analyses et des mesures faites **à T-2h** ; elles sont conservées comme historique, sans réécriture. Le cutoff T-1h du dataset coïncide maintenant avec l'horizon du projet (vérifié sur 100 % des vols).
+
 > Statut : **fichier Parquet complet téléchargé (compte Pro du propriétaire) et profilé le 2026-11-13 ; NOAA Global Hourly téléchargé (9 CSV) ; faisabilité de la météo à T-2h confirmée (§6).** Stratégie initiale : [ADR-0016](05-decisions/adr/0016-dataset-acquisition-strategy.md), à amender (source de vols = Parquet, BTS devenu optionnel). Étude détaillée : [data-acquisition-study.md](data-acquisition-study.md). Dataset initial (Flights & Weather 2022) abandonné ([ADR-0010](05-decisions/adr/0010-dataset-nyc-2023-2025.md)).
 
 Légende : **[V]** vérifié (source indiquée) · **[H]** hypothèse · **[?]** non résolu · **[NV]** annoncé, non vérifié.

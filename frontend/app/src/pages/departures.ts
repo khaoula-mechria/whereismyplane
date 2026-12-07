@@ -1,6 +1,6 @@
 // Page Departures : tableau des départs d'une journée de nos données pour l'aéroport choisi, avec le
 // risque estimé par le modèle. Une horloge fait défiler la journée : le risque d'un vol apparaît
-// 2 h avant son départ (T-2h), son résultat réel une fois qu'il est parti.
+// 1 h avant son départ (T-1h), son résultat réel une fois qu'il est parti.
 
 import type { AppContext, Page } from "../app";
 import { aboutOrNull, failure, loading, riskScale } from "../app";

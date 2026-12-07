@@ -2,7 +2,7 @@
 
 Aucun modèle d'embedding ni magasin vectoriel : le texte est normalisé (minuscules, accents
 retirés), découpé en mots, privé des mots vides français et anglais, réduit au singulier par une
-règle simple (``retards`` → ``retard``). Les identifiants du projet contenant un chiffre (``T-2h``,
+règle simple (``retards`` → ``retard``). Les identifiants du projet contenant un chiffre (``T-1h``,
 ``FR-23``, ``ADR-0003``, ``us-east-1``) sont gardés entiers en plus de leurs parties, et les zéros
 de tête sont retirés (``0003`` → ``3``). Les mots du titre de section comptent double.
 ``b = 0,5`` (normalisation de longueur modérée) : les sections très courtes ne l'emportent pas
