@@ -5,6 +5,8 @@ Construites une fois depuis le Parquet préparé et NOAA, puis lues par ``Featur
 - ``observations.parquet`` : observations météo décodées (par aéroport, UTC) ;
 - ``routes.parquet`` : distance et durée programmée médiane par itinéraire ;
 - ``history_daily.parquet`` : vols éligibles et retards par jour pour chaque clé historique ;
+- ``departures.parquet`` : tableau des départs (origine, compagnie, départ programmé et réel UTC,
+  sans numéro de vol), pour les variables du jour connues à la coupure (ADR-0024) ;
 - ``replay.parquet`` : vols de la **période de test** avec leurs variables exactes (mode rejeu,
   D-02) ; l'identifiant est ``AAAA-MM-JJ_<compagnie><numéro>_<origine>_<HHMM local>``.
 
@@ -23,6 +25,7 @@ import pandas as pd
 
 from aeropulse import config
 from aeropulse.data import weather
+from aeropulse.features import intraday
 
 
 def history_keys(flights: pd.DataFrame) -> dict[str, pd.Series]:
@@ -78,6 +81,9 @@ def build(processed_dir: Path, raw_dir: Path, out_dir: Path) -> dict[str, int]:
             "is_delayed",
             "distance_miles",
             "scheduled_elapsed_minutes",
+            "scheduled_departure_utc",
+            "departure_delay_minutes",
+            "cancelled",
         ],
     )
     obs = weather.read_noaa(sorted((raw_dir / "noaa").glob("*/*.csv")))
@@ -115,10 +121,13 @@ def build(processed_dir: Path, raw_dir: Path, out_dir: Path) -> dict[str, int]:
     observations.to_parquet(out_dir / "observations.parquet", index=False)
     routes.to_parquet(out_dir / "routes.parquet", index=False)
     history.to_parquet(out_dir / "history_daily.parquet", index=False)
+    departures = intraday.departure_board(flights)
+    departures.to_parquet(out_dir / "departures.parquet", index=False)
     sizes = {
         "observations": len(observations),
         "routes": len(routes),
         "history_daily": len(history),
+        "departures": len(departures),
     }
     (out_dir / "serving_tables.json").write_text(json.dumps(sizes, indent=2), encoding="utf-8")
     return sizes

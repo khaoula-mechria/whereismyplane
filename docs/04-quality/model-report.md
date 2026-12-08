@@ -333,6 +333,92 @@ Les bandes de risque sont inchangées sur la validation : 12 %, 29 % et 51 % de 
 
 **Test de fumée** : 16/16 à chaud. Le recalcul en direct par l'API est identique au site (0,066). Au premier passage, deux 504 sont dus au démarrage à froid.
 
-### Ce qui améliorerait réellement les métriques (mesuré, non adopté)
+### Ce qui améliorerait réellement les métriques (mesuré ; adopté depuis, voir §14)
 
-Les variables du jour même antérieures à l'horizon : part des vols déjà partis en retard, retard moyen sur 3 h et 18 h, phénomènes météo. Sur la validation, elles ont fait passer la PR-AUC de 0,390 à 0,453 à T-2h ([eda-report.md](eda-report.md) §8). Elles exigent une nouvelle décision (contrat de variables) et, en production réelle, un flux de départs en temps réel.
+Les variables du jour même antérieures à l'horizon : part des vols déjà partis en retard, retard moyen sur 3 h et 18 h, phénomènes météo. Sur la validation, elles ont fait passer la PR-AUC de 0,390 à 0,453 à T-2h (première analyse). Elles exigent une nouvelle décision (contrat de variables) et, en production réelle, un flux de départs en temps réel. Ces variables ont été retenues le 2026-12-07 sous une autre forme, sans les phénomènes météo ([ADR-0024](../05-decisions/adr/0024-same-day-features-at-t1h.md), §14).
+
+## 14. Variables du jour à T-1h : réentraînement SageMaker et mise en service (2026-12-07 / 08, [ADR-0024](../05-decisions/adr/0024-same-day-features-at-t1h.md))
+
+Demande du propriétaire : « améliorer le modèle, faire une analyse sur la data puis réentraîner ». L'analyse refaite à T-1h ([eda-report.md](eda-report.md)) a conduit à ajouter **19 variables du jour**, lues dans le tableau des départs de l'aéroport à la coupure. Le contrat passe de 25 à 44 variables (D-26). Toutes les mesures portent sur la **validation** (205 657 vols, prévalence 19,06 %). Le test 2025 n'est pas lu.
+
+### Réglage revérifié avec 44 variables
+
+Validation croisée temporelle sur l'entraînement (mêmes 3 plis qu'au §13, 17 essais, validation non lue, `data/t1h-intraday/tuning_cv.json`, non versionné) :
+
+| Paramètres | PR-AUC moyenne des plis (2023-T4 / 2024-T1 / 2024-T2) |
+|---|---|
+| En service (profondeur 4, pas 0,1, 151 arbres) | 0,418 (0,340 / 0,437 / 0,476) |
+| Meilleur essai (profondeur 8, pas 0,05, `min_child_weight` 50, `colsample_bytree` 0,5, `reg_lambda` 50) | 0,420 (0,341 / 0,440 / 0,478) |
+
+Écart de +0,002, dans le bruit. **Paramètres conservés** ; `tuned_params.json` ne change que par sa note.
+
+### Exécution SageMaker `y5f65utaqdsc` (2026-12-07, 10:56 → 11:09 UTC)
+
+Pipeline `aeropulse-training`, image reconstruite avec le nouveau code (pile ML redéployée seule, sans changement IAM). Toutes les étapes ont réussi :
+
+| Étape | Instance | Durée |
+|---|---|---|
+| Prepare | `ml.t3.large` | 3 min 4 s de traitement |
+| Train | `ml.m5.large` | **114 s facturées** |
+| Evaluate | `ml.t3.large` | 1 min 44 s |
+| QualityGate, Register | — | — |
+
+Coût estimé : environ **0,01 USD** (durées × tarifs de [cost-estimate.md](cost-estimate.md) §11 : 0,104 USD/h pour `ml.t3.large` en Processing, 0,122 USD/h pour `ml.m5.large` en entraînement).
+
+**Hyperparamètres** transmis au job et visibles dans la console :
+- profondeur 4, pas 0,1, 151 arbres ;
+- `min_child_weight` 20, `subsample` 0,85, `colsample_bytree` 0,8, `reg_lambda` 20 ;
+- `scale_pos_weight` 1.
+
+**Métriques publiées par le job**, égales à celles d'`evaluation.json` :
+
+| Modèle | Variables | PR-AUC | ROC-AUC | F1 | Précision | Rappel | Seuil F1 | Calibration (prédit / observé) |
+|---|---|---|---|---|---|---|---|---|
+| `clf-3345b8581f96` (v1, servi jusqu'au 2026-12-08) | 25 | 0,390 | 0,718 | 0,428 | 0,331 | 0,606 | 0,183 | 0,176 / 0,191 |
+| **`clf-0c10d71fa870` (v2, SageMaker, servi)** | **44** | **0,486** | **0,758** | **0,475** | **0,405** | **0,575** | **0,220** | **0,185 / 0,191** |
+| Même chaîne, en local (`data/t1h-intraday`) | 44 | 0,486 | 0,758 | 0,476 | 0,419 | 0,550 | 0,232 | écart −0,006 |
+
+- PR-AUC et ROC-AUC sont identiques entre SageMaker et le local.
+- Le seuil F1 diffère légèrement (0,220 contre 0,232) : XGBoost n'est pas reproductible bit à bit d'une machine à l'autre (§13), et la courbe du F1 est plate autour de son maximum. Le modèle SageMaker gagne un peu de rappel et perd un peu de précision, pour un F1 égal.
+- La baseline aéroport × heure (0,279) n'a pas changé ; le modèle la dépasse de **+0,207**, contre +0,112 pour la v1.
+
+**Contrôle D-22 réussi** :
+
+| Critère | Mesure | Cible | Résultat |
+|---|---|---|---|
+| Gain de PR-AUC sur la baseline aéroport × heure | 0,486 − 0,279 = **+0,207** | ≥ +0,05 | OK |
+| ROC-AUC | 0,758 | ≥ 0,65 | OK |
+| Écart de calibration | 0,006 | ≤ 0,03 | OK |
+| Tests de non-fuite (`test_leakage.py` + `test_intraday.py`) | 15/15 | tous verts | OK |
+
+Les cinq tables de service produites sur SageMaker, dont `departures.parquet` (12 Mo), sont **identiques octet pour octet** aux tables locales. Le bundle pèse 20 Mo.
+
+### Approbation et mise en service (2026-12-08)
+
+1. **Approbation** de la version 2 du registre par le propriétaire. Promotion automatique (`current.json`) à 12:31:44 UTC. La v1 reste désignée par `previous.json` : `aeropulse_aws.py rollback` la rétablit.
+2. **Déploiement** immédiat de `AeroPulse-Backend` (55 s) et `AeroPulse-Monitoring` (18 s), avec `--exclusively` : nouvelles images des trois Lambdas, nouveau code d'`EndpointGuard`, aucun changement IAM (diff vérifié avant). La pile Budget n'est pas touchée. L'ordre « approbation puis déploiement » laisse les conteneurs chauds servir la v1 jusqu'à leur prochaine relecture du pointeur (5 min au plus).
+3. **Données du site** régénérées avec la v2 et déposées sous le préfixe privé `site/` (D-24). Bandes de risque vérifiées sur la validation :
+
+   | Bande | Part des vols | Vols réellement en retard (v2) | v1 |
+   |---|---|---|---|
+   | Low (< 0,20) | 69,2 % | 10,6 % | 12 % |
+   | Medium (0,20–0,40) | 20,6 % | 28,4 % | 29 % |
+   | High (≥ 0,40) | 10,2 % | **58,0 %** | 51 % |
+
+   Exemples de la démo (2025-04-17, JFK) :
+   - B6 2073 : **5,7 %** (9,1 % avec la v1), parti à l'heure ;
+   - B6 2839 : **32,1 %**, bande Medium (38,9 % avec la v1), parti avec 85 min de retard. Ce vol de 20 h reste sous-estimé. Raisons affichées : route JFK → BQN et 14 min de retard moyen de JetBlue sur 6 h (à la hausse) ; aucun vol JetBlue des 3 h précédentes encore en attente à la coupure (à la baisse).
+4. **Test de fumée** :
+   - 16/16 à chaud ;
+   - rejeu et saisie manuelle identiques (0,0497) ;
+   - recalcul en direct identique au site (0,076) ;
+   - `/v1/chat` sourcé en 5,9 s.
+
+   Au premier passage, `/v1/chat` a renvoyé un 504 à 29 s : démarrage à froid de la nouvelle image, comme le 2026-12-07.
+5. **Ressources actives** après coup : aucun endpoint SageMaker, aucun job en cours, aucune passerelle NAT.
+
+### Limites (inchangées, à afficher)
+
+- En production réelle, les variables du jour exigeraient un **flux de départs en temps réel**, que le projet n'a pas. Elles sont reconstruites depuis les données historiques (rejeu, saisie d'une date couverte) : ce ne sont pas des prédictions en temps réel.
+- Les premiers vols de la journée ont peu d'information du jour : PR-AUC 0,24 entre 5 h et 9 h, contre 0,66 après 20 h ([ADR-0024](../05-decisions/adr/0024-same-day-features-at-t1h.md)).
+- La validation a servi à choisir les familles de variables : ses chiffres sont légèrement optimistes. Aucune nouvelle mesure sur le test n'est prévue (ADR-0023).

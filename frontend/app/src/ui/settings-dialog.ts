@@ -56,7 +56,7 @@ function aboutContent(about: AboutFile | null): HTMLElement[] {
     h("h3", { text: "Good to know" }),
     h("ul", { class: "plain" }, [
       h("li", { text: "An estimate is a probability, not a promise." }),
-      h("li", { text: `The model only uses what is known ${HORIZON_TEXT} before departure: schedule, airline, route, the last weather report and recent delays.` }),
+      h("li", { text: `The model only uses what is known ${HORIZON_TEXT} before departure: schedule, airline, route, the last weather report, recent delays and the airport's departure board at that time (flights already gone, flights still waiting).` }),
       h("li", { text: REASONS_NOTE }),
       h("li", { text: "The assistant only quotes numbers returned by its tools; it cannot run free queries on the data." }),
     ]),

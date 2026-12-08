@@ -27,15 +27,15 @@ Démo du site 3D déployé sur AWS (CloudFront + API Gateway + Lambda, `eu-north
 | Temps | Écran | Action | À dire |
 |---|---|---|---|
 | 0:00–0:30 | **Home** (tarmac) | Montrer l'avion ; glisser à la souris pour tourner la vue | « AeroPulse répond à une question : *mon vol partira-t-il avec plus de 15 minutes de retard ?* La réponse est donnée **une heure avant le départ**, avec seulement ce qu'on sait à ce moment-là. Données réelles de JFK, Newark et LaGuardia, 2023 à 2025. » |
-| 0:30–1:45 | **My flight** (porte d'embarquement) | Chercher `B6 2073` (JetBlue, JFK → LAX, 17 avril 2025, 08:01) puis ouvrir la carte | « Risque **faible, environ 9 %**. Voici les trois raisons du modèle et la météo qu'il a utilisée. » |
+| 0:30–1:45 | **My flight** (porte d'embarquement) | Chercher `B6 2073` (JetBlue, JFK → LAX, 17 avril 2025, 08:01) puis ouvrir la carte | « Risque **faible, environ 6 %**. Voici les trois raisons du modèle et la météo qu'il a utilisée. L'une vient du jour même : dans les 6 heures avant l'estimation, les départs JetBlue de JFK partaient en avance. » |
 | | | Cliquer sur **Recompute with the API** | « Ce chiffre n'est pas figé dans la page : l'API sur AWS vient de **recalculer** ce vol avec le modèle déployé (version affichée, temps de réponse). Même résultat. » |
 | | | Déplier **What happened** | « Le vol est réellement parti à l'heure. » |
 | 1:45–3:00 | **Departures** (cockpit) | Onglet JFK, lancer **▶ Play** quelques secondes puis l'arrêter | « Une vraie journée, le jeudi 17 avril 2025. L'horloge avance : le risque d'un vol n'apparaît qu'**une heure avant son départ**, et le résultat réel seulement une fois l'avion parti. C'est la règle T-1h qui empêche toute fuite d'information du futur. » |
-| | | Placer l'horloge vers 19:00 ; choisir `B6 2839` (20:00, vers BQN) | « Risque **moyen, environ 39 %**. L'écran du cockpit affiche le vol choisi. Ce vol est réellement parti avec **85 minutes** de retard. » |
+| | | Placer l'horloge vers 19:00 ; choisir `B6 2839` (20:00, vers BQN) | « Risque **moyen, environ 32 %**. L'écran du cockpit affiche le vol choisi. Ce vol est réellement parti avec **85 minutes** de retard : un risque moyen n'est pas une certitude, dans un sens comme dans l'autre. » |
 | 3:00–4:00 | **Airports** (cabine) | Choisir JFK | « JFK sur toute la période : **317 069 vols, 21 % en retard** de plus de 15 minutes. Les retards montent au fil de la journée, jusqu'à environ **un tiers des vols** le soir. » |
 | | | Cliquer sur **JetBlue**, puis sur un vol | « JetBlue est la compagnie la plus en retard à JFK : **30 %** de 97 932 vols. Chaque vol a sa fiche, avec le même bouton de recalcul. » |
 | 4:00–4:40 | **Assistant** (office avant) | Taper : *Which airline has the most delays at JFK?* (environ 4 s) | « L'assistant est un LLM, **Amazon Nova Pro** sur Bedrock. Il n'a **aucun accès SQL** : il appelle des outils nommés, ici les statistiques par compagnie, puis cite la source et la période. **JetBlue, environ 30 %** : le même chiffre que le tableau de bord. Toute réponse qui contiendrait un chiffre absent des résultats des outils serait retenue. » |
-| 4:40–5:00 | ⓘ **About** | Ouvrir ⓘ | « Les bandes de risque sont vérifiées : sur la validation, **12 %**, **29 %** et **51 %** des vols Low, Medium et High sont réellement partis en retard. C'est un **indicateur de risque**, pas une certitude vol par vol. » |
+| 4:40–5:00 | ⓘ **About** | Ouvrir ⓘ | « Les bandes de risque sont vérifiées : sur la validation, **11 %**, **28 %** et **58 %** des vols Low, Medium et High sont réellement partis en retard. C'est un **indicateur de risque**, pas une certitude vol par vol. » |
 
 ## Si quelque chose casse
 

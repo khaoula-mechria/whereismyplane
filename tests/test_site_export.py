@@ -46,6 +46,14 @@ ROW: dict[str, Any] = {
     "ceiling_m": 22000.0,
     "scheduled_elapsed_minutes": 395.0,
     "weather_missing": False,
+    "departed_late_share_3h": 0.42,
+    "departed_mean_delay_1h": -3.2,
+    "not_departed_n_1h": 4.0,
+    "not_departed_share_1h": 0.25,
+    "not_departed_wait_1h": 37.4,
+    "not_departed_wait_3h": 0.0,
+    "carrier_departed_mean_delay_6h": 21.6,
+    "carrier_departed_late_share_3h": float("nan"),
 }
 
 
@@ -75,6 +83,33 @@ ROW: dict[str, Any] = {
         ("ceiling_m", "No low clouds"),
         ("scheduled_elapsed_minutes", "Scheduled flight time 6h35"),
         ("dewpoint_c", "Dew point: not available"),
+        # Variables du jour (ADR-0024) : le tableau des départs au moment de l'estimation.
+        (
+            "departed_late_share_3h",
+            "42% of departures from JFK in the 3 h before the estimate left late",
+        ),
+        (
+            "departed_mean_delay_1h",
+            "Departures from JFK in the 1 h before the estimate: 3 min early on average",
+        ),
+        (
+            "not_departed_n_1h",
+            "4 flights scheduled at JFK in the 1 h before the estimate had not left yet",
+        ),
+        (
+            "not_departed_share_1h",
+            "25% of flights scheduled at JFK in the 1 h before the estimate had not left yet",
+        ),
+        ("not_departed_wait_1h", "Flights still waiting at JFK: 37 min past schedule on average"),
+        ("not_departed_wait_3h", "No flight waiting at JFK past its schedule"),
+        (
+            "carrier_departed_mean_delay_6h",
+            "JetBlue departures from JFK in the 6 h before the estimate: 22 min late on average",
+        ),
+        (
+            "carrier_departed_late_share_3h",
+            "Too few JetBlue departures from JFK in the 3 h before the estimate to measure",
+        ),
     ],
 )
 def test_reason_text_is_plain_english(feature: str, text: str) -> None:

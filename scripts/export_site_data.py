@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -80,11 +81,54 @@ def airline_name(code: str) -> str:
     return AIRLINES.get(code, code)
 
 
+def _minutes_late(x: float) -> str:
+    return f"{x:.0f} min late on average" if x >= 0 else f"{-x:.0f} min early on average"
+
+
+SAME_DAY = re.compile(
+    r"^(carrier_)?(departed|scheduled|not_departed)_(n|late_share|mean_delay|share|wait)_(\d+)h$"
+)
+
+
+def same_day_text(feature: str, row: dict[str, Any]) -> str | None:
+    """Variables du jour (ADR-0024) : ce que montrait le tableau des départs à l'estimation."""
+    m = SAME_DAY.match(feature)
+    if m is None:
+        return None
+    by_carrier, what, stat, hours = m.group(1), m.group(2), m.group(3), m.group(4)
+    origin = row.get("origin", "?")
+    who = f"{airline_name(str(row.get('carrier', '')))} " if by_carrier else ""
+    window = f"in the {hours} h before the estimate"
+    f = _num(row.get(feature))
+    if f is None:
+        return f"Too few {who}departures from {origin} {window} to measure"
+    n = int(f)
+    if what == "departed":
+        if stat == "n":
+            return f"{n} {who}departures from {origin} {window}"
+        if stat == "late_share":
+            return f"{_pct(f)} of {who}departures from {origin} {window} left late"
+        subject = f"{who}departures" if who else "Departures"
+        return f"{subject} from {origin} {window}: {_minutes_late(f)}"
+    if what == "scheduled":
+        return f"{n} {who}departures scheduled at {origin} {window}"
+    if stat == "n":
+        return f"{n} {who}flights scheduled at {origin} {window} had not left yet"
+    if stat == "share":
+        return f"{_pct(f)} of {who}flights scheduled at {origin} {window} had not left yet"
+    if n == 0:
+        return f"No flight waiting at {origin} past its schedule"
+    return f"Flights still waiting at {origin}: {f:.0f} min past schedule on average"
+
+
 def reason_text(feature: str, row: dict[str, Any]) -> str:
     """Phrase anglaise simple décrivant une variable du modèle pour ce vol (pas une cause)."""
     v = row.get(feature)
     origin, dest = row.get("origin", "?"), row.get("destination", "?")
     airline = airline_name(str(row.get("carrier", "")))
+    same_day = same_day_text(feature, row)
+    if same_day is not None:
+        return same_day
     rate_words = {
         "origin_hour_delay_rate_28d": f"Recent delays at {origin} around this time",
         "carrier_delay_rate_28d": f"Recent delays for {airline}",
@@ -299,6 +343,7 @@ def assistant_answers(stats: dict[str, Any], flights: pd.DataFrame) -> list[dict
     in_words = "one hour" if horizon_h == 1 else f"{horizon_h} hours"
     index = rag.build_index(ROOT, secret_check=secret_labels)
     hit = index.search(f"horizon de prédiction {label}", 1)[0]
+    same_day = index.search(f"variables du jour même connues à {label} tableau des départs", 1)[0]
     return [
         {
             "question": "Which airline has the most delays at JFK?",
@@ -329,10 +374,16 @@ def assistant_answers(stats: dict[str, Any], flights: pd.DataFrame) -> list[dict
             "answer": (
                 f"{label} means the risk is estimated {in_words} before the scheduled "
                 "departure, using only what is known at that moment: schedule, airline, route, "
-                "the last weather report and the delay rates of the previous 28 days."
+                "the last weather report, the delay rates of the previous 28 days, and the "
+                "airport's departure board at that time (flights already gone and their delays, "
+                "flights still waiting to leave)."
             ),
             "origin": "documents",
-            "sources": [{"label": hit.passage.title, "path": hit.passage.path}],
+            "sources": [
+                {"label": s.passage.title, "path": s.passage.path}
+                for i, s in enumerate((hit, same_day))
+                if i == 0 or s.passage.path != hit.passage.path
+            ],
         },
     ]
 

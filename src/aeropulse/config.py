@@ -103,6 +103,31 @@ def feature_cutoff(scheduled_departure_utc: datetime) -> datetime:
 
 # --- Contrat de variables (T3.1) : liste blanche, vérifiée contre FORBIDDEN_FEATURE_COLUMNS --
 CATEGORICAL_FEATURES: Final = ("carrier", "origin", "destination", "route", "season")
+INTRADAY_FEATURES: Final = (
+    # Variables du jour même connues à la coupure (ADR-0024), calculées par
+    # ``features/intraday.py`` à l'aéroport de départ : départs réels <= coupure, et vols
+    # programmés <= coupure pas encore partis (retardés ou annulés).
+    "departed_n_1h",
+    "departed_late_share_1h",
+    "departed_mean_delay_1h",
+    "departed_n_3h",
+    "departed_late_share_3h",
+    "departed_mean_delay_3h",
+    "departed_late_share_18h",
+    "departed_mean_delay_18h",
+    "scheduled_n_1h",
+    "not_departed_n_1h",
+    "not_departed_share_1h",
+    "not_departed_wait_1h",
+    "scheduled_n_3h",
+    "not_departed_n_3h",
+    "not_departed_share_3h",
+    "not_departed_wait_3h",
+    # Même compagnie, même aéroport.
+    "carrier_departed_late_share_3h",
+    "carrier_not_departed_share_3h",
+    "carrier_departed_mean_delay_6h",
+)
 NUMERIC_FEATURES: Final = (
     "distance_miles",
     "scheduled_elapsed_minutes",
@@ -124,6 +149,7 @@ NUMERIC_FEATURES: Final = (
     "origin_delay_rate_28d",
     "route_delay_rate_28d",
     "origin_hour_delay_rate_28d",
+    *INTRADAY_FEATURES,
 )
 FEATURE_COLUMNS: Final = CATEGORICAL_FEATURES + NUMERIC_FEATURES
 HISTORY_WINDOW_DAYS: Final = 28

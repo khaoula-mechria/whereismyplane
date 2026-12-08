@@ -2,6 +2,10 @@ import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
 import numpy as np
+
+from aeropulse import config
+
+LABEL = f"T-{config.PREDICTION_HORIZON.total_seconds() / 3600:g}h"
 import pandas as pd
 from sklearn.metrics import average_precision_score as ap
 from sklearn.metrics import roc_auc_score as auc
@@ -23,7 +27,7 @@ f = pd.read_parquet(
     ],
 )
 f["sched"] = pd.to_datetime(f.scheduled_departure_utc).dt.tz_convert(None)
-f["cut"] = f.sched - pd.Timedelta(hours=2)
+f["cut"] = f.sched - config.PREDICTION_HORIZON
 f["actual"] = f.sched + pd.to_timedelta(
     f.departure_delay_minutes, unit="m"
 )  # connu seulement après le départ réel
@@ -86,7 +90,7 @@ for col in ["lr3", "md3", "lr18", "md18", "n3", "load"]:
     )
 tr["lr3_bin"] = pd.cut(tr.lr3, [-0.01, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0])
 print(
-    "\ntaux de retard selon la part de retards des 3 h avant T-2h à l'aéroport:\n",
+    f"\ntaux de retard selon la part de retards des 3 h avant {LABEL} à l'aéroport:\n",
     tr.groupby("lr3_bin", observed=True).is_delayed.agg(["mean", "size"]).round(3).T.to_string(),
 )
 tr["load_bin"] = pd.qcut(tr.load, 5, duplicates="drop")

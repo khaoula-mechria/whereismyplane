@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from aeropulse import config
-from aeropulse.features import history, split, targets, temporal
+from aeropulse.features import history, intraday, split, targets, temporal
 from aeropulse.features import weather as weather_features
 
 ID_COLUMNS = ("flight_date", "carrier", "flight_number", "origin", "scheduled_departure_utc")
@@ -28,6 +28,9 @@ def build_ml_dataset(flights: pd.DataFrame) -> pd.DataFrame:
     df = temporal.add_temporal_features(flights)
     df = weather_features.add_weather_features(df)
     df = history.add_history_features(df)  # calculé sur tous les vols : passé strict seulement
+    # Tableau des départs de tous les vols (annulés compris) ; chaque vol n'en lit que ce qui est
+    # connu à sa coupure (ADR-0024).
+    df = intraday.add_intraday_features(df, intraday.departure_board(flights))
     df = targets.add_targets(df)
     df = df[df["ml_eligible"].astype(bool)].copy()
     df["split"] = split.assign_split(df["flight_date"])

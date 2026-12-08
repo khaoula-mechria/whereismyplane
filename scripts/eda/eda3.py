@@ -9,6 +9,8 @@ import pandas as pd
 
 from aeropulse import config
 
+LABEL = f"T-{config.PREDICTION_HORIZON.total_seconds() / 3600:g}h"
+
 st = {v: k for k, v in config.NOAA_STATIONS.items()}
 frames = []
 for p in sorted(Path("data/raw/noaa").glob("*/*.csv")):
@@ -83,8 +85,8 @@ print(
 o = o.sort_values("t")
 f = pd.read_parquet("data/ml/ml_dataset.parquet")
 tr = f[f.split == "train"].copy()
-tr["cut"] = pd.to_datetime(tr.scheduled_departure_utc).dt.tz_convert(None) - pd.Timedelta(hours=2)
-tr["sched"] = tr.cut + pd.Timedelta(hours=2)
+tr["cut"] = pd.to_datetime(tr.scheduled_departure_utc).dt.tz_convert(None) - config.PREDICTION_HORIZON
+tr["sched"] = tr.cut + config.PREDICTION_HORIZON
 cols = [
     "t",
     "airport",
@@ -97,7 +99,7 @@ cols = [
     "wx_heavy",
     "gust_mps",
 ]
-# phénomènes dans les 3 h précédant T-2h (agrégés), et "oracle" au départ (diagnostic seulement, jamais une variable)
+# phénomènes dans les 3 h précédant l'horizon (config.PREDICTION_HORIZON) (agrégés), et "oracle" au départ (diagnostic seulement, jamais une variable)
 o3 = o[cols].copy()
 for c in ["wx_ts", "wx_snow", "wx_rain", "wx_freezing", "wx_fog", "wx_heavy"]:
     o3[c] = o3[c].astype(float)
@@ -128,7 +130,7 @@ b = pd.merge_asof(
     direction="backward",
 )
 y = a.is_delayed.astype(float)
-print("\nphénomène vu dans les 3 h avant T-2h → taux de retard (part des vols concernés):")
+print(f"\nphénomène vu dans les 3 h avant {LABEL} → taux de retard (part des vols concernés):")
 for c in ["wx_ts", "wx_snow", "wx_rain", "wx_freezing", "wx_fog", "wx_heavy"]:
     m = a[c] == 1
     print(

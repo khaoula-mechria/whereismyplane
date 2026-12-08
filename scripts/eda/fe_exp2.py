@@ -28,7 +28,7 @@ f = pd.read_parquet(
     ],
 )
 f["sched"] = pd.to_datetime(f.scheduled_departure_utc).dt.tz_convert(None)
-f["cut"] = f.sched - pd.Timedelta(hours=2)
+f["cut"] = f.sched - config.PREDICTION_HORIZON
 f["actual"] = f.sched + pd.to_timedelta(f.departure_delay_minutes, unit="m")
 
 
@@ -62,7 +62,7 @@ for (org, car), g in f.groupby(["origin", "carrier"]):
     new.loc[g.index, "car_md6"] = np.where(n6 >= 3, d6 / np.maximum(n6, 1), np.nan)
 keys = ["flight_date", "carrier", "flight_number", "origin", "scheduled_departure_utc"]
 extra = f[keys].join(new)
-# tendance de pression et de visibilité (3 h avant T-2h)
+# tendance de pression et de visibilité (3 h avant l'horizon)
 obs = weather.read_noaa(sorted(Path("data/raw/noaa").glob("*/*.csv")))[
     ["airport", "observed_utc", "sea_level_pressure_hpa", "visibility_m"]
 ].sort_values("observed_utc")
@@ -70,7 +70,7 @@ ml = pd.read_parquet("data/ml/ml_dataset.parquet")
 ml = ml[ml.split.isin(["train", "validation"])].copy()
 intr = pd.read_parquet(SP + "intraday_keys.parquet").join(pd.read_parquet(SP + "intraday.parquet"))
 ml = ml.merge(intr, on=keys, how="left").merge(extra, on=keys, how="left")
-ml["cut"] = pd.to_datetime(ml.scheduled_departure_utc).dt.tz_convert(None) - pd.Timedelta(hours=2)
+ml["cut"] = pd.to_datetime(ml.scheduled_departure_utc).dt.tz_convert(None) - config.PREDICTION_HORIZON
 wx = pd.read_parquet(SP + "wx_roll.parquet").sort_values("t")
 ml = pd.merge_asof(
     ml.sort_values("cut"),

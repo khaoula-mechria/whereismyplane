@@ -1,10 +1,11 @@
 """Variables T-1h pour un vol saisi (service de prédiction, T7.3, R-18).
 
 Réutilise le code partagé de ``features/`` et de ``data/weather`` (jointure as-of ≤ T-1h,
-variables calendaires, écart de point de rosée) ; seul l'historique est recalculé depuis des
-agrégats quotidiens, avec la **même règle** qu'à l'entraînement (jours précédents uniquement,
-fenêtre de ``config.HISTORY_WINDOW_DAYS``, NaN sous ``config.MIN_SAMPLE_SIZE`` vols). La parité
-avec ``ml_dataset`` est vérifiée par un test sur données réelles.
+variables calendaires, écart de point de rosée, variables du jour par ``features/intraday`` à
+partir du tableau des départs, ADR-0024) ; seul l'historique est recalculé depuis des agrégats
+quotidiens, avec la **même règle** qu'à l'entraînement (jours précédents uniquement, fenêtre de
+``config.HISTORY_WINDOW_DAYS``, NaN sous ``config.MIN_SAMPLE_SIZE`` vols). La parité avec
+``ml_dataset`` est vérifiée par un test sur données réelles.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import pandas as pd
 
 from aeropulse import config
 from aeropulse.data import weather
-from aeropulse.features import temporal
+from aeropulse.features import intraday, temporal
 from aeropulse.features import weather as weather_features
 
 ALLOWED_FIELDS = frozenset(
@@ -73,6 +74,9 @@ class FeatureBuilder:
             for (kind, key), g in history.groupby(["kind", "key"], sort=False)
         }
         self.carriers = frozenset(str(k) for kind, k in self._history if kind == "carrier")
+        board = pd.read_parquet(tables_dir / "departures.parquet")
+        self._boards = {str(o): g for o, g in board.groupby("origin", sort=False)}
+        self._empty_board = board.iloc[0:0]
         self.destinations = frozenset(str(d) for _, d in self.routes.index)
 
     # --- validation -----------------------------------------------------------------------
@@ -166,6 +170,9 @@ class FeatureBuilder:
         weather.assert_no_future_weather(frame)
         frame["weather_missing"] = frame["weather_observed_utc"].isna()
         frame = weather_features.add_weather_features(frame)
+        frame = intraday.add_intraday_features(
+            frame, self._boards.get(r["origin"], self._empty_board)
+        )
         keys = {
             "carrier": r["carrier"],
             "origin": r["origin"],

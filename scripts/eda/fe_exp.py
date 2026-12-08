@@ -7,6 +7,8 @@ import pandas as pd
 import xgboost as xgb
 
 from aeropulse import config
+
+LABEL = f"T-{config.PREDICTION_HORIZON.total_seconds() / 3600:g}h"
 from aeropulse.models import evaluate
 from aeropulse.models.train import _categorical_dtypes
 
@@ -16,7 +18,7 @@ ml = ml[ml.split.isin(["train", "validation"])].copy()  # le test n'est pas char
 keys = ["flight_date", "carrier", "flight_number", "origin", "scheduled_departure_utc"]
 intr = pd.read_parquet(SP + "intraday_keys.parquet").join(pd.read_parquet(SP + "intraday.parquet"))
 ml = ml.merge(intr, on=keys, how="left", validate="one_to_one")
-ml["cut"] = pd.to_datetime(ml.scheduled_departure_utc).dt.tz_convert(None) - pd.Timedelta(hours=2)
+ml["cut"] = pd.to_datetime(ml.scheduled_departure_utc).dt.tz_convert(None) - config.PREDICTION_HORIZON
 wx = pd.read_parquet(SP + "wx_roll.parquet").sort_values("t")
 ml = pd.merge_asof(
     ml.sort_values("cut"),
@@ -53,7 +55,7 @@ def X(df, cols):
 
 variants = {
     "actuel (25 variables)": BASE,
-    "+ retards du jour avant T-2h": BASE + INTRA,
+    f"+ retards du jour avant {LABEL}": BASE + INTRA,
     "+ phénomènes météo": BASE + WX,
     "+ les deux": BASE + INTRA + WX,
     "+ les deux, sans mois ni doublons": [

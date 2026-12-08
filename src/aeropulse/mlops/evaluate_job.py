@@ -3,8 +3,9 @@
 Charge le bundle produit par l'entraînement (vérifié par empreinte), le **même prédicteur que la
 Lambda** (``models.predict.Predictor``), et calcule sur la **validation** : PR-AUC, ROC-AUC,
 écart de calibration, gain sur la baseline aéroport × heure. Les tests de non-fuite
-(``tests/test_leakage.py``, copiés dans l'image) sont exécutés ici. ``check_quality`` (seuils dans
-``config``) décide ; l'étape « QualityGate » du pipeline lit ``quality.passed_flag``.
+(``tests/test_leakage.py`` et ``tests/test_intraday.py``, copiés dans l'image) sont exécutés
+ici. ``check_quality`` (seuils dans ``config``) décide ; l'étape « QualityGate » du pipeline lit
+``quality.passed_flag``.
 
 Le jeu de **test n'est pas utilisé** : il a déjà servi une fois (T4.6, ADR-0004). Le seuil ayant
 été choisi sur la validation, ces chiffres sont légèrement optimistes ; ils servent de garde-fou
@@ -35,13 +36,17 @@ from aeropulse.models.predict import Predictor
 DEFAULT_CHECKS_DIR = Path(os.environ.get("AEROPULSE_CHECKS_DIR", "/var/task/checks"))
 
 
+LEAKAGE_CHECKS = ("test_leakage.py", "test_intraday.py")  # variables du jour : ADR-0024
+
+
 def leakage_tests_pass(checks_dir: Path) -> tuple[bool, str]:
-    """Exécute les tests de non-fuite ; échec si le fichier est absent."""
-    target = checks_dir / "test_leakage.py"
-    if not target.is_file():
-        return False, f"{target} absent"
+    """Exécute les tests de non-fuite ; échec si un des fichiers est absent."""
+    targets = [checks_dir / name for name in LEAKAGE_CHECKS]
+    missing = [str(t) for t in targets if not t.is_file()]
+    if missing:
+        return False, f"{', '.join(missing)} absent"
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(target)],
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *map(str, targets)],
         capture_output=True,
         text=True,
         check=False,

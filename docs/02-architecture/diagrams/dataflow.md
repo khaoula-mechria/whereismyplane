@@ -11,7 +11,7 @@ flowchart TD
     proc -->|"3. déclaration"| cat["Glue Data Catalog<br/>(projection de partitions)"]
     proc -->|"4. agrégats"| ana[("analytics/<br/>carrier, airport, route")]
     proc -->|"5. variables T-1h<br/>historique strictement antérieur"| ml[("ml/ml_dataset<br/>+ split")]
-    proc -->|"5b. tables de service"| serv[("serving/<br/>observations, routes,<br/>history_daily, replay")]
+    proc -->|"5b. tables de service"| serv[("serving/<br/>observations, routes,<br/>history_daily, departures, replay")]
     ml -->|"6. entraînement, seuil,<br/>contrôle D-22 (validation)"| mdl[("bundle versionné<br/>modèle + serving/, SHA-256")]
     serv --> mdl
     mdl -->|"7. enregistrement, approbation,<br/>promotion"| rel[("releases/current.json")]
@@ -32,10 +32,11 @@ flowchart LR
         a2["heure programmée, jour de la semaine"]
         a3["dernière observation météo ≤ T-1h<br/>(D-01 vérifiée ; au-delà de 3 h : absente, D-20)"]
         a4["statistiques des jours précédents uniquement"]
+        a5["tableau des départs à T-1h : vols déjà partis (retard observé)<br/>et vols programmés pas encore partis (ADR-0024)"]
     end
     subgraph apres ["Connu après T-1h : interdit"]
-        b1["heure réelle de départ"]
-        b2["retard réel au départ"]
+        b1["heure réelle de départ du vol prédit"]
+        b2["retard réel au départ du vol prédit ; départs des autres vols après T-1h"]
         b3["heure réelle d'arrivée, retard d'arrivée"]
         b4["observations météo postérieures à T-1h"]
     end
@@ -56,6 +57,6 @@ flowchart LR
     merge --> out["Réponse"]
 ```
 
-Les statistiques historiques utilisées à la prédiction viennent des agrégats quotidiens `history_daily` du bundle de service ; `features/serving.py` les recalcule avec **la même règle** qu'à l'entraînement (jours précédents uniquement, fenêtre de 28 jours, absente sous 30 vols), sans recalculer d'agrégats sur le Parquet pendant l'appel. En mode rejeu, les variables exactes du vol sont lues dans `replay.parquet`.
+Les statistiques historiques utilisées à la prédiction viennent des agrégats quotidiens `history_daily` du bundle de service ; `features/serving.py` les recalcule avec **la même règle** qu'à l'entraînement (jours précédents uniquement, fenêtre de 28 jours, absente sous 30 vols), sans recalculer d'agrégats sur le Parquet pendant l'appel. Les variables du jour (ADR-0024) sont calculées par `features/intraday.py`, le même module qu'à l'entraînement, sur la table `departures` (tableau des départs sans numéro de vol). En mode rejeu, les variables exactes du vol sont lues dans `replay.parquet`.
 
 Voir aussi : [er-diagram.md](er-diagram.md), [database-design.md](../database-design.md).

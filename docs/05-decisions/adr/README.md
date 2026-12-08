@@ -27,6 +27,7 @@ Une ADR par décision structurante : contexte, décision, alternatives, conséqu
 | [0021](0021-region-eu-north-1.md) | Région eu-north-1 (Stockholm) à la place de us-east-1 | **Acceptée** (2026-12-03), coûts recalculés (≈ 2,46 USD/mois hors Bedrock) ; remplace la région d'0011 | D-12a |
 | [0022](0022-site-3d-deployment-demo-link.md) | Site 3D déployé : TypeScript sans framework, données par `/v1/site` derrière la clé, lien de démo `#key=` | **Acceptée** (2026-12-05) ; modifie D-04 d'0014 | D-04, D-05, D-24 |
 | [0023](0023-horizon-t-minus-1h.md) | Horizon de prédiction T-1h (remplace le T-2h d'0003), évaluation sur la validation seulement | **Acceptée** (2026-12-07, décision du propriétaire) ; amende 0009 | D-25 |
+| [0024](0024-same-day-features-at-t1h.md) | Variables du jour même connues à T-1h (tableau des départs), 25 → 44 variables | **Acceptée** (2026-12-07, demande du propriétaire) ; en service depuis le 2026-12-08 (modèle v2 approuvé) ; modifie le point 2 d'0023 | D-26 |
 
 D-10 (objectifs de latence) et D-14 (documents de pilotage) n'ont pas d'ADR : voir [decisions-pending.md](../decisions-pending.md).
 

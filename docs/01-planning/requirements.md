@@ -21,7 +21,7 @@ Priorités : **M** = MVP, **O** = optionnel. Les identifiants sont repris dans [
 | ID | Exigence | Prio |
 |---|---|---|
 | FR-06 | Construire le jeu ML avec la cible `is_delayed` (`dep_delay > 15`) ; `dep_delay` (négatifs conservés) reste une valeur observée pour les statistiques, pas une cible (ADR-0017) | M |
-| FR-07 | N'utiliser que des variables disponibles à T-1h (météo : dernière observation ≤ T-1h, sous condition FR-27) ; statistiques historiques calculées sur les vols antérieurs uniquement ; découpage chronologique adapté à la période réelle du dataset (D-17) | M |
+| FR-07 | N'utiliser que des variables disponibles à T-1h (météo : dernière observation ≤ T-1h, sous condition FR-27) ; statistiques historiques calculées sur les vols antérieurs uniquement ; variables du jour limitées à l'état du tableau des départs à T-1h : départs réels ≤ T-1h, vols programmés pas encore partis ([ADR-0024](../05-decisions/adr/0024-same-day-features-at-t1h.md)) ; découpage chronologique adapté à la période réelle du dataset (D-17) | M |
 | FR-08 | Entraîner et comparer trois modèles de **classification** contre une baseline (pas de régression, [ADR-0017](../05-decisions/adr/0017-regression-postponed.md)) | M |
 | FR-09 | Produire les métriques de classification : Precision, Recall, F1, ROC-AUC, PR-AUC, Brier, calibration | M |
 | FR-10 | Choisir le seuil de décision sur la validation en privilégiant le F1-score et en examinant le rappel (D-08, [ADR-0015](../05-decisions/adr/0015-classification-threshold-selection.md)) | M |

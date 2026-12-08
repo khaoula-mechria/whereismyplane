@@ -23,7 +23,12 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 RELEASE_FILES = ("classifier.json", "meta.json", "manifest.json")
-SERVING_FILES = ("observations.parquet", "routes.parquet", "history_daily.parquet")
+SERVING_FILES = (
+    "observations.parquet",
+    "routes.parquet",
+    "history_daily.parquet",
+    "departures.parquet",  # variables du jour (ADR-0024)
+)
 OPTIONAL_SERVING_FILES = ("replay.parquet",)  # mode rejeu (D-02)
 BUNDLE_MANIFEST = "bundle.json"
 MAX_UNPACKED_BYTES = 512 * 1024 * 1024  # garde-fou contre une archive anormale

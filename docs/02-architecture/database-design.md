@@ -13,7 +13,7 @@ En local sous `data/` (jamais versionné) ; dans le déploiement de test ([ADR-0
 | `data/analytics/{carrier,airport,route}.parquet` | `runs/<exécution>/` | Agrégats sur toute la période (`n_flights`, `n_scored`, `n_delayed`, `period_start`, `period_end`…) | `analytics.engine.export_aggregates` |
 | `data/ml/ml_dataset.parquet` | `runs/<exécution>/` | Variables `config.FEATURE_COLUMNS`, cibles, `split` | `features.build` |
 | `data/ml/models/`, `data/ml/release/` | `runs/<exécution>/model/` (`model.tar.gz` = bundle) | Modèle figé et rapports ; export versionné (`manifest.json`, SHA-256) | `models.final`, `models.release` (étape `Train`) |
-| `data/serving/` | `runs/<exécution>/serving/`, puis dans le bundle | `observations`, `routes`, `history_daily`, `replay` (période de test) | `data.serving_tables` |
+| `data/serving/` | `runs/<exécution>/serving/`, puis dans le bundle | `observations`, `routes`, `history_daily`, `departures` (tableau des départs sans numéro de vol, ADR-0024), `replay` (période de test) | `data.serving_tables` |
 | — | `releases/` | Bundles promus, `current.json`, `previous.json` | Lambda de promotion |
 | — | `athena-results/` | Résultats Athena (expirés après 7 jours) | Athena |
 

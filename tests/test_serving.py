@@ -12,6 +12,7 @@ import pytest
 from aeropulse import config
 from aeropulse.api import predict_handler
 from aeropulse.api.predict_service import PredictionService
+from aeropulse.features import intraday
 from aeropulse.features.serving import (
     FeatureBuilder,
     InvalidRequestError,
@@ -59,6 +60,23 @@ def _tables(tmp_path: Path) -> Path:
         # le jour même : ne doit JAMAIS être compté (retards connus après coup)
         rows.append((kind, key, pd.Timestamp("2024-03-14"), 100, 100))
     history = pd.DataFrame(rows, columns=["kind", "key", "date", "n", "delayed"])
+    # Tableau des départs à JFK, relatif à la coupure de REQUEST (ADR-0024).
+    board = intraday.departure_board(
+        pd.DataFrame(
+            {
+                "origin": ["JFK"] * 5,
+                "carrier": ["AA", "AA", "AA", "B6", "AA"],
+                "scheduled_departure_utc": [
+                    pd.Timestamp(CUTOFF + pd.Timedelta(minutes=m)).tz_localize("UTC")
+                    for m in (-50, -40, -150, -30, -20)
+                ],
+                # parti à -20 (retard), parti à -40, parti à -140, pas parti, annulé
+                "departure_delay_minutes": [30.0, 0.0, 10.0, 90.0, np.nan],
+                "cancelled": [False, False, False, False, True],
+            }
+        )
+    )
+    board.to_parquet(tmp_path / "departures.parquet", index=False)
     obs.to_parquet(tmp_path / "observations.parquet", index=False)
     routes.to_parquet(tmp_path / "routes.parquet", index=False)
     history.to_parquet(tmp_path / "history_daily.parquet", index=False)
@@ -78,6 +96,26 @@ def test_features_follow_contract_and_horizon_rules(tmp_path: Path) -> None:
     # 28 jours précédents, 40 vols et 10 retards par jour -> 0,25 ; le jour même est exclu.
     assert row["carrier_delay_rate_28d"] == pytest.approx(0.25)
     assert row["origin_hour_delay_rate_28d"] == pytest.approx(0.25)
+    # Variables du jour : seul ce que montre le tableau des départs à la coupure.
+    assert row["departed_n_1h"] == 2 and row["departed_late_share_1h"] == pytest.approx(0.5)
+    assert row["not_departed_n_1h"] == 2 and row["not_departed_wait_1h"] == pytest.approx(25.0)
+    assert row["carrier_departed_late_share_3h"] == pytest.approx(1 / 3)
+
+
+def test_manual_mode_uses_the_training_code_for_same_day_features(tmp_path: Path) -> None:
+    """Parité entraînement/service : même module, même tableau des départs."""
+    tables = _tables(tmp_path)
+    served = FeatureBuilder(tables).build(REQUEST)[list(config.INTRADAY_FEATURES)]
+    query = pd.DataFrame(
+        {
+            "origin": ["JFK"],
+            "carrier": ["AA"],
+            "scheduled_departure_utc": [pd.Timestamp("2024-03-14T12:30:00Z")],
+        }
+    )
+    board = pd.read_parquet(tables / "departures.parquet")
+    trained = intraday.add_intraday_features(query, board)[list(config.INTRADAY_FEATURES)]
+    pd.testing.assert_frame_equal(served.reset_index(drop=True), trained.reset_index(drop=True))
 
 
 def test_weather_is_last_observation_not_after_cutoff(tmp_path: Path) -> None:

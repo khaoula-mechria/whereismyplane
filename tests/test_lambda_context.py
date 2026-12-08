@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from aeropulse.mlops import evaluate_job
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import build_lambda_context as blc  # noqa: E402
 
@@ -101,3 +103,5 @@ def test_real_image_files_exist() -> None:
     for name in blc.IMAGE_FILES:
         assert (blc.IMAGE_DIR / name).is_file()
     assert all(c.is_file() for c in blc.CHECKS)
+    # Les tests de non-fuite copiés sont ceux qu'exécute l'étape Evaluate (ADR-0024 compris).
+    assert tuple(c.name for c in blc.CHECKS) == evaluate_job.LEAKAGE_CHECKS

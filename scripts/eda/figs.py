@@ -1,5 +1,11 @@
-"""Graphiques de l'EDA T-2h (entraînement et validation uniquement ; le test n'est pas lu)."""
+"""Graphiques de l'EDA à l'horizon de ``config`` (T-1h).
 
+Entraînement et validation uniquement : les lignes du test ne sont pas gardées. Prérequis :
+``features.build`` (variables du jour, ADR-0024), ``eda3.py`` (``wx_roll.parquet``) et
+``eda5_t1h.py`` (``ablation_t1h.json``). Usage : ``figs.py data/eda docs/04-quality/eda``.
+"""
+
+import json
 import sys
 from pathlib import Path
 
@@ -10,7 +16,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from aeropulse import config
+
 sys.stdout.reconfigure(encoding="utf-8")
+LABEL = f"T-{config.PREDICTION_HORIZON.total_seconds() / 3600:g}h"
 SP = Path(sys.argv[1])
 OUT = Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -39,7 +48,21 @@ plt.rcParams.update(
     }
 )
 
-ml = pd.read_parquet(SP / "ml_fe.parquet")
+ml = pd.read_parquet("data/ml/ml_dataset.parquet")
+ml = ml[ml.split.isin(["train", "validation"])].copy()  # le test n'est pas gardé
+ml["cut"] = (
+    pd.to_datetime(ml.scheduled_departure_utc).dt.tz_convert(None) - config.PREDICTION_HORIZON
+)
+wx = pd.read_parquet(SP / "wx_roll.parquet").sort_values("t")
+ml = pd.merge_asof(
+    ml.sort_values("cut"),
+    wx,
+    left_on="cut",
+    right_on="t",
+    left_by="origin",
+    right_by="airport",
+    direction="backward",
+).drop(columns=["t", "airport"])
 tr = ml[ml.split == "train"].copy()
 y = tr.is_delayed.astype(float)
 
@@ -106,20 +129,30 @@ ax.set_ylabel("Nombre de jours × aéroport")
 ax.set_title("Un jour calme : 10 % ; un mauvais jour : 37 % et plus (max 76 %)")
 save(fig, "04_variabilite_journaliere.png")
 
-# 5. retards du jour connus avant T-2h
-b = pd.cut(
-    tr.lr3,
-    [-0.01, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0],
-    labels=["0–5 %", "5–10 %", "10–20 %", "20–30 %", "30–50 %", "> 50 %"],
+# 5. retards du jour connus avant la coupure
+bins = [-0.01, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0]
+names = ["0–5 %", "5–10 %", "10–20 %", "20–30 %", "30–50 %", "> 50 %"]
+fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
+for ax, col, xlabel in (
+    (axes[0], "departed_late_share_3h", f"Part des départs en retard\ndans les 3 h avant {LABEL}"),
+    (
+        axes[1],
+        "not_departed_share_1h",
+        f"Part des vols programmés dans l'heure\navant {LABEL} pas encore partis",
+    ),
+):
+    b = pd.cut(tr[col], bins, labels=names)
+    r = tr.groupby(b, observed=True).is_delayed.apply(lambda s: s.astype(float).mean()) * 100
+    ax.bar(r.index.astype(str), r.values, color=[LIGHT, LIGHT, BLUE, BLUE, NAVY, NAVY][: len(r)])
+    for i, v in enumerate(r.values):
+        ax.text(i, v + 1, f"{v:.0f} %", ha="center", color=NAVY)
+    ax.set_xlabel(xlabel)
+axes[0].set_ylabel("% de vols retardés")
+fig.suptitle(
+    f"Le signal le plus fort : ce que montre le tableau des départs à {LABEL} (même aéroport)",
+    color=NAVY,
+    fontweight="bold",
 )
-r = tr.groupby(b, observed=True).is_delayed.apply(lambda s: s.astype(float).mean()) * 100
-fig, ax = plt.subplots(figsize=(8, 3.4))
-ax.bar(r.index.astype(str), r.values, color=[LIGHT, LIGHT, BLUE, BLUE, NAVY, NAVY])
-for i, v in enumerate(r.values):
-    ax.text(i, v + 1, f"{v:.0f} %", ha="center", color=NAVY)
-ax.set_xlabel("Part des départs en retard dans les 3 h avant T-2h, même aéroport")
-ax.set_ylabel("% de vols retardés")
-ax.set_title("Le signal le plus fort : les retards déjà observés le jour même")
 save(fig, "05_retards_du_jour.png")
 
 # 6. phénomènes météo
@@ -139,9 +172,9 @@ rows.sort(key=lambda t: t[1])
 fig, ax = plt.subplots(figsize=(8, 3.6))
 ax.barh([f"{l} ({s:.1f} % des vols)" for l, _, s in rows], [v for _, v, _ in rows], color=AMBER)
 ax.axvline(y.mean() * 100, color=GREY, ls="--", lw=1.5)
-ax.text(y.mean() * 100 + 1, -0.6, "moyenne 20 %", color=GREY)
-ax.set_xlabel("% de vols retardés quand le phénomène est observé dans les 3 h avant T-2h")
-ax.set_title("Les phénomènes météo comptent, les mesures brutes beaucoup moins")
+ax.text(y.mean() * 100 + 1, -0.6, f"moyenne {y.mean() * 100:.0f} %", color=GREY)
+ax.set_xlabel(f"% de vols retardés quand le phénomène est observé dans les 3 h avant {LABEL}")
+ax.set_title("Les phénomènes météo comptent, mais n'ajoutent rien une fois le jour connu")
 save(fig, "06_phenomenes_meteo.png")
 
 # 7. corrélations
@@ -151,8 +184,10 @@ num = [
     "carrier_delay_rate_28d",
     "route_delay_rate_28d",
     "origin_delay_rate_28d",
-    "lr3",
-    "md3",
+    "departed_late_share_3h",
+    "departed_mean_delay_3h",
+    "not_departed_share_1h",
+    "carrier_departed_mean_delay_6h",
     "temperature_c",
     "dewpoint_c",
     "wind_speed_mps",
@@ -164,10 +199,10 @@ num = [
     "scheduled_elapsed_minutes",
 ]
 c = tr[num].astype(float).assign(cible=y).corr(method="spearman")
-fig, ax = plt.subplots(figsize=(8.5, 7))
+fig, ax = plt.subplots(figsize=(11, 9.5))
 im = ax.imshow(c.values, cmap="RdBu_r", vmin=-1, vmax=1)
-ax.set_xticks(range(len(c)), c.columns, rotation=60, ha="right", fontsize=9)
-ax.set_yticks(range(len(c)), c.columns, fontsize=9)
+ax.set_xticks(range(len(c)), c.columns, rotation=60, ha="right", fontsize=10)
+ax.set_yticks(range(len(c)), c.columns, fontsize=10)
 for i in range(len(c)):
     for j in range(len(c)):
         if abs(c.values[i, j]) >= 0.3 and i != j:
@@ -177,36 +212,40 @@ for i in range(len(c)):
                 f"{c.values[i, j]:.2f}",
                 ha="center",
                 va="center",
-                fontsize=7,
+                fontsize=10,
                 color="white" if abs(c.values[i, j]) > 0.6 else NAVY,
             )
 fig.colorbar(im, ax=ax, shrink=0.7, label="corrélation de Spearman")
-ax.set_title(
-    "Corrélations (entraînement) : doublons et faible lien de la météo brute avec la cible"
-)
+ax.set_title("Corrélations (entraînement) : les variables du jour sont les plus liées à la cible")
 save(fig, "07_correlations.png")
 
-# 8. gains par étape (validation)
+# 8. gains par étape (validation), lus dans les résultats de l'ablation
+res = json.loads((SP / "ablation_t1h.json").read_text(encoding="utf-8"))["results"]
 steps = [
-    ("Modèle actuel", 0.390),
-    ("+ retards du jour avant T-2h", 0.443),
-    ("+ phénomènes météo", 0.445),
-    ("− mois et doublons", 0.445),
-    ("+ 1 h, annulations, compagnie, tendances", 0.453),
-    ("+ nouveau réglage", 0.457),
+    ("Modèle à 25 variables", res["modèle actuel"]["pr_auc"]),
+    ("+ départs réels du jour", res["+ départs réels du jour"]["pr_auc"]),
+    ("+ vols pas encore partis", res["+ vols pas encore partis (attente)"]["pr_auc"]),
+    ("+ les deux", res["+ départs + attente"]["pr_auc"]),
+    ("+ les deux + compagnie (retenu)", res["+ départs + attente + compagnie"]["pr_auc"]),
+    ("+ météo et n° de vol (écartés)", res["tout"]["pr_auc"]),
 ]
 fig, ax = plt.subplots(figsize=(8, 3.6))
 ax.barh(
     [s for s, _ in steps][::-1],
     [v for _, v in steps][::-1],
-    color=[NAVY, BLUE, BLUE, BLUE, BLUE, GREY],
+    color=[GREY, NAVY, BLUE, BLUE, BLUE, LIGHT],
 )
 for i, (_, v) in enumerate(steps[::-1]):
     ax.text(v + 0.003, i, f"{v:.3f}", va="center", color=NAVY)
 ax.axvline(0.279, color=AMBER, ls="--", lw=1.5)
-ax.text(0.282, 5.25, "référence 0,279", color=AMBER, fontsize=9)
-ax.set_xlim(0.25, 0.49)
-ax.set_xlabel("PR-AUC sur la validation (plus haut = meilleur)")
-ax.set_title("De 0,390 à 0,457 sur la validation (+17 %)")
+ax.text(0.282, 5.25, "référence 0,279", color=AMBER)
+ax.set_xlim(0.25, 0.53)
+ax.set_xlabel(f"PR-AUC sur la validation à {LABEL} (plus haut = meilleur)")
+first, kept = steps[0][1], steps[4][1]
+ax.set_title(
+    f"De {first:.3f} à {kept:.3f} sur la validation (+{(kept / first - 1) * 100:.0f} %)".replace(
+        ".", ","
+    )
+)
 save(fig, "08_gains_validation.png")
 print("figures :", sorted(p.name for p in OUT.glob("*.png")))

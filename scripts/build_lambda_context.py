@@ -30,7 +30,7 @@ from aeropulse import rag
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE_DIR = ROOT / "infra" / "images" / "runtime"
 IMAGE_FILES = ("Dockerfile", "entrypoint.sh")
-CHECKS = (ROOT / "tests" / "test_leakage.py",)
+CHECKS = (ROOT / "tests" / "test_leakage.py", ROOT / "tests" / "test_intraday.py")
 CHECK_TOOLS = ("pytest",)
 RAG_INDEX = Path("aeropulse") / "rag" / rag.PACKAGED_INDEX_NAME
 
