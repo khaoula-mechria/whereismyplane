@@ -65,6 +65,7 @@ Documentation de planification, de conception et de suivi. Les décisions D-01 �
 |---|---|
 | [demo-script.md](06-presentation/demo-script.md) | Démo de 5 minutes du site 3D déployé : préparation, déroulé minuté, plan B, après la démo |
 | [presentation-plan.md](06-presentation/presentation-plan.md) | Présentation de 10 minutes : diapositives, chiffres sourcés, questions probables du jury |
+| [deployment-walkthrough.md](06-presentation/deployment-walkthrough.md) | Déploiement AWS pas à pas (redéploiement complet du 2026-12-08) : commande, fichiers, services, fichier CDK, résultat mesuré et capture de chaque étape |
 
 ### Pilotage et données
 | Document | Rôle |

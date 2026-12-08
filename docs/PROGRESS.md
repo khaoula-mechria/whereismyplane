@@ -5,7 +5,7 @@
 
 **Dernière mise à jour :** 2026-12-08
 **Étape en cours :** Étapes 5–7 **déployées sur AWS** (compte 176713589799, `eu-north-1`, ADR-0021, utilisateur IAM `dev`) ; **site 3D en ligne depuis le 2026-12-05** (ADR-0022 : TypeScript sans framework, données par `/v1/site` derrière la clé, lien de démo `#key=`, recalcul en direct) ; préparation de la démo (5 min) et de la présentation (10 min)
-**Statut :** environnement de test **actif sur AWS** (6 stacks ; 5 redéployées le 2026-12-07) ; site https://d3b4x9aehmcz5i.cloudfront.net ; test de fumée 16/16 ; **horizon T-1h** depuis le 2026-12-07 (ADR-0023) ; **modèle servi `clf-0c10d71fa870`** depuis le 2026-12-08 (44 variables dont 19 variables du jour, ADR-0024 ; entraîné sur SageMaker, version 2 du registre approuvée ; PR-AUC validation 0,486)
+**Statut :** environnement de test **actif sur AWS** (6 stacks ; **redéploiement complet le 2026-12-08**, [deployment-walkthrough.md](06-presentation/deployment-walkthrough.md)) ; site https://d3b4x9aehmcz5i.cloudfront.net ; test de fumée 16/16 ; **horizon T-1h** depuis le 2026-12-07 (ADR-0023) ; **modèle servi `clf-0c10d71fa870`** depuis le 2026-12-08 (44 variables dont 19 variables du jour, ADR-0024 ; entraîné sur SageMaker, version 2 du registre approuvée ; PR-AUC validation 0,486)
 **Index de la documentation :** [README.md](README.md)
 
 ## Vue d'ensemble
@@ -26,6 +26,22 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
 
 ## Fait
 
+- [x] 2026-12-08 — **Redéploiement complet et document de déploiement pas à pas** (demande du propriétaire : « refaire tout le déploiement », un fichier par étape avec fichiers, services, fichier CDK et capture de réussite, en vue d'une présentation ; vérifier d'abord l'accès à la facturation) :
+  - **Document** : [deployment-walkthrough.md](06-presentation/deployment-walkthrough.md). Il couvre 12 étapes, avec un tableau stack → fichier CDK → ressources → fichiers embarqués. Une version illustrée (`deploiement-illustre.md`) est rangée hors dépôt avec les journaux et les captures, dans `Pictures/aeropulse-demo/deploiement-2026-12-08/`.
+  - **Déroulé** : de 16:05:32 à 16:16:48 UTC, utilisateur `dev`, étapes de `deploy.ps1` lancées une à une, un journal par étape.
+    - Contrôles locaux : 305 tests, 70 tests du site, mypy, ruff, secrets.
+    - `cdk diff` : ML, Backend et Monitoring modifiées (image et code seulement), **aucun changement IAM**, Budget inchangée.
+    - `cdk deploy --all` : **6/6 stacks en 284 s**.
+    - Données déposées : 90,7 + 28,7 + 4,8 Mo.
+    - **Test de fumée 16/16 au premier essai** ; `check-resources` propre.
+  - **Index documentaire de l'assistant à jour** : il est dans la nouvelle image `e53368ff…`, ce qui règle le point « non mis à jour » ci-dessous.
+  - **Modèle non republié** : `publish-local-bundle` n'a pas été rejoué. `current.json` reste la v2 promue depuis le registre, `previous.json` la v1.
+  - **Adresses du budget** : relues dans la stack déployée et passées en variable d'environnement, jamais affichées.
+  - **Accès à la facturation** : les API répondent à `dev` (Budgets, Billing, Invoicing, Cost Explorer). Dans la console, **Factures et Cost Explorer restent refusés** : l'accès IAM aux informations de facturation n'est pas activé côté root.
+  - **Captures** :
+    - 26 captures de la console et 3 du site (accueil, B6 2073 recalculé par l'API : 5,7 % en 261 ms, About) ;
+    - 21 images des journaux ;
+    - réentraînement : 3 captures ajoutées (28, 31, 32) ; 29 (hyperparamètres), 30 (métriques : mauvaise dimension et fuseau horaire, script corrigé) et 33–38 (facturation) sont à refaire.
 - [x] 2026-12-07 / 08 — **Analyse T-1h, variables du jour et réentraînement sur SageMaker** (demande du propriétaire : « améliorer le modèle, faire une analyse sur la data puis réentraîner », puis « change tous en T-1 ») :
   - **Analyse refaite à T-1h** ([eda-report.md](04-quality/eda-report.md), réécrit ; scripts `scripts/eda/` paramétrés par `config.PREDICTION_HORIZON`, nouveau `eda5_t1h.py`, figures régénérées). Validation seulement.
     - Signal le plus fort : ce que montre le **tableau des départs** à la coupure. La part des départs en retard dans les 3 h précédentes atteint seule une PR-AUC de 0,392.
@@ -45,7 +61,7 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
     - **Données du site** régénérées et déposées sous `site/` (privé) : B6 2073 à 5,7 % (9,1 % avec la v1), B6 2839 à 32,1 % (38,9 %) ; bandes sur la validation : 10,6 %, 28,4 % et **58,0 %** de vols en retard en Low, Medium et High (12 %, 29 %, 51 % avec la v1).
     - **Test de fumée** : 15/16 au premier passage (`/v1/chat` en 504, démarrage à froid), puis **16/16**. `check-resources` : aucun endpoint, job ni NAT.
     - **Textes du site** : la réponse préparée « What does 'T-1h' mean? » cite maintenant le tableau des départs (sources ADR-0023 et ADR-0024), et la fenêtre « About » le mentionne. `AeroPulse-Frontend` a été redéployé (40 s) et les données redéposées.
-    - **Non mis à jour** : l'index documentaire de l'assistant, dans l'image Lambda, date d'avant le §14 et le nouveau statut d'ADR-0024. Le redéploiement a été arrêté pendant le build Docker, avant tout changement AWS : la reconstruction complète de l'image (dépendances, environ 660 Mo à pousser) prenait plus d'une heure au débit du moment. À faire au prochain déploiement du backend ; le contexte `build/runtime` est déjà régénéré.
+    - **Non mis à jour** : l'index documentaire de l'assistant, dans l'image Lambda, date d'avant le §14 et le nouveau statut d'ADR-0024. Le redéploiement a été arrêté pendant le build Docker, avant tout changement AWS : la reconstruction complète de l'image (dépendances, environ 660 Mo à pousser) prenait plus d'une heure au débit du moment. **Réglé le 2026-12-08** par le redéploiement complet (voir ci-dessus).
   - **Captures de la console** (hors dépôt, dossier `Pictures/aeropulse-demo/reentrainement-2026-12-07/` de l'utilisateur) : 8 figures de l'analyse ; budget (0,00 USD sur 100), Free Tier (139,74 USD de crédits restants), alarmes, graphes Lambda, API Gateway et Bedrock, job d'entraînement et ses métriques, jobs Prepare et Evaluate, journaux du contrôle D-22. Les factures et Cost Explorer sont refusés à `dev` : le propriétaire ouvre l'accès en lecture seule à la facturation (choix du 2026-12-08), puis captures complémentaires.
   - **Documentation** : [model-report.md](04-quality/model-report.md) §14, ADR-0024 (acceptée, en service), FR-07, AC-04, CMP-05, flux de données, base de données. Les documents de mesures T-2h restent historiques : étude d'acquisition, dataset card, dictionnaire, rapport §1–12, ADR antérieures. Refaire leurs mesures à T-1h demanderait de nouvelles données, ou réécrirait des résultats passés.
   - **Données locales** : `data/ml/release` contient la v2 promue ; la v1 est sauvegardée dans `data/ml/release-sagemaker-clf-3345b8581f96/`. Le jeu ML à 25 variables est dans `data/backup-t1h-base/`, l'essai local à 44 variables dans `data/t1h-intraday/` (non versionnés).
@@ -269,7 +285,8 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
 4. **Vous — modèle Bedrock (T8.1, ADR-0012)** pour activer l'assistant de test (`-c bedrock_model_id=...`, [infra/README.md](../infra/README.md)) ; à écrire ensuite : le jeu d'évaluation de l'assistant (≥ 20 questions étiquetées, IR-04, AC-14, AC-16).
 5. Après déploiement : première exécution du pipeline (`start-pipeline`), mesures réelles (durées, démarrage à froid, p95 ; T7.8), facture du premier mois (recalcul de G0), parité DuckDB/Athena (T6.3), revue IAM (T6.7, G4), test de `destroy` (AC-12).
 6. ~~Nouvelles variables~~ : **faites le 2026-12-07 / 08** (ADR-0024, modèle v2 en service, PR-AUC 0,486). Pistes restantes, non testées ([eda-report.md](04-quality/eda-report.md) §10) : météo des aéroports de destination (téléchargement NOAA supplémentaire). Un retour à la v1 (`rollback`) exigerait aussi de redéployer l'ancien code, qui lit 25 variables.
-   - **Vous** — ouvrir à `dev` l'accès en lecture seule à la facturation (root : activer l'accès IAM aux informations de facturation, attacher `AWSBillingReadOnlyAccess`), puis lancer les captures complémentaires des factures, de Cost Explorer et des hyperparamètres.
+   - **Vous, en root** — activer l'accès IAM aux informations de facturation : Compte → « Accès des utilisateurs et rôles IAM aux informations de facturation » → Modifier → Activer. **Toujours pas actif le 2026-12-08** : la console refuse les factures à `dev`. `dev` ayant `AdministratorAccess`, aucune politique n'est à ajouter.
+   - Ensuite, refaire en une connexion les captures ratées : déploiement 25–26, réentraînement 29, 30 et 33–38. Le script est prêt hors dépôt (`capture_redo.py`).
 7. ~~Piste T-1h~~ : **faite le 2026-12-07**, en remplacement du T-2h (ADR-0023). À décider : un autre point de fonctionnement du seuil, par exemple une précision d'au moins 0,40 ([model-report.md](04-quality/model-report.md) §13), modifierait ADR-0015.
 8. **Vous — site 3D** : arbitrer D-04 (React, ou TypeScript sans framework comme aujourd'hui) ; avant tout déploiement du site, servir `flights-*.json` et `departures-*.json` derrière la clé d'API (D-24 : jamais dans un bucket public).
 9. Relecture de non-fuite (T0.7) ; révoquer la clé Mostly Right exposée ; confirmer U-09 (langue de l'interface : le registre dit « français proposé », le site a été refait en anglais à la demande du propriétaire) ; ADR-0019 (RAG local) à accepter ou amender.
@@ -306,7 +323,7 @@ Budget cible : 100 USD/mois, alertes AWS Budgets à 50 %, 80 %, 100 % et prévis
   - les Lambdas `predict`, `stats`, `chat` (assistant Nova Pro), `promote` et le garde-fou ;
   - l'API REST avec sa clé ;
   - la distribution CloudFront https://d3b4x9aehmcz5i.cloudfront.net (site 3D, console de test sous `/console/index.html`) ;
-  - le pipeline SageMaker (exécutions `sj89h8vesa4v` et `y5f65utaqdsc` le 2026-12-07 ; registre : versions 1 et 2 approuvées, **v2 servie** depuis le 2026-12-08), 5 alarmes et un sujet SNS ;
-  - ECR : une nouvelle version de l'image (environ 660 Mo), les anciennes restent stockées.
+  - le pipeline SageMaker (exécutions `sj89h8vesa4v` et `y5f65utaqdsc` le 2026-12-07 ; registre : versions 1 et 2 approuvées, **v2 servie** depuis le 2026-12-08), 6 alarmes (dont celle de l'assistant) et un sujet SNS ;
+  - ECR : **9 images** d'environ 660 Mo compressées le 2026-12-08, dont `e53368ff…` en service et une image poussée à 13:05 UTC mais jamais utilisée. Les anciennes restent stockées ; le coût du stockage est à chiffrer ([cost-estimate.md](04-quality/cost-estimate.md)).
 - En `us-east-1` : `AeroPulse-Budget` (une adresse, non écrite ici).
 - **Aucun endpoint SageMaker.** Pour tout supprimer : `destroy.ps1`. Checklist : [cost-estimate.md](04-quality/cost-estimate.md).
