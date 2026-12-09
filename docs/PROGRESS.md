@@ -3,8 +3,8 @@
 > Document vivant : à mettre à jour à la fin de chaque session de travail.
 > Les descriptions des étapes sont dans [ROADMAP.md](ROADMAP.md) : ne pas les dupliquer ici.
 
-**Dernière mise à jour :** 2026-12-08
-**Étape en cours :** Étapes 5–7 **déployées sur AWS** (compte 176713589799, `eu-north-1`, ADR-0021, utilisateur IAM `dev`) ; **site 3D en ligne depuis le 2026-12-05** (ADR-0022 : TypeScript sans framework, données par `/v1/site` derrière la clé, lien de démo `#key=`, recalcul en direct) ; préparation de la démo (5 min) et de la présentation (10 min)
+**Dernière mise à jour :** 2026-12-09
+**Étape en cours :** Étapes 5–7 **déployées sur AWS** (compte 176713589799, `eu-north-1`, ADR-0021, utilisateur IAM `dev`) ; **site 3D en ligne depuis le 2026-12-05** (ADR-0022 : TypeScript sans framework, données par `/v1/site` derrière la clé, lien de démo `#key=`, recalcul en direct) ; **livrables de soutenance prêts en anglais** (présentation de 10 min, script, rapport de 5 pages, vidéo de démo de 5 min, hors dépôt) ; reste la répétition
 **Statut :** environnement de test **actif sur AWS** (6 stacks ; **redéploiement complet le 2026-12-08**, [deployment-walkthrough.md](06-presentation/deployment-walkthrough.md)) ; site https://d3b4x9aehmcz5i.cloudfront.net ; test de fumée 16/16 ; **horizon T-1h** depuis le 2026-12-07 (ADR-0023) ; **modèle servi `clf-0c10d71fa870`** depuis le 2026-12-08 (44 variables dont 19 variables du jour, ADR-0024 ; entraîné sur SageMaker, version 2 du registre approuvée ; PR-AUC validation 0,486)
 **Index de la documentation :** [README.md](README.md)
 
@@ -26,6 +26,27 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
 
 ## Fait
 
+- [x] 2026-12-09 — **Livrables de soutenance en anglais** (demande du propriétaire : présentation de 10 min avec captures, moins de diapositives et moins chargées, avec un script ; rapport d'exactement 5 pages ; démo de 5 min avec son, expliquée, montrant les services et la console AWS). Tout est hors dépôt, dans `Pictures/aeropulse-demo/` :
+  - **Présentation** : `presentation/AeroPulse-AWS-presentation-10min.pptx`, 10 diapositives au design « Navy And Teal ». Elle suit les 4 parties du cours (pipeline, modèle ML, architecture AWS, assistant LLM + extension RAG). Les captures console sont en anglais : S3, CloudFormation, SageMaker et assistant. Les notes de l'orateur sont sur chaque diapositive ; le fichier passe `validate.py`.
+    - **Version simple** (demande du propriétaire : « style plus simple, photos plus grandes ») : `presentation/AeroPulse-AWS-presentation-10min-simple.pptx`. Elle garde les mêmes 10 diapositives, le même contenu et les mêmes notes. Le style change : fond blanc, une seule couleur de texte (marine) et une couleur d'accent (turquoise), police Calibri, captures agrandies avec un fin cadre gris. Le fichier passe `validate.py`.
+    - **Version 3** (demande du propriétaire : « explications dans le script plutôt que sur les diapositives », photo en fond de la diapositive 1, plus de boîtes et de flèches) : `presentation/AeroPulse-AWS-presentation-10min-v3.pptx`. Même plan et même texte parlé ; la page d'accueil du site sert de fond à la diapositive 1 (dégradé marine) ; les phrases explicatives sont retirées des diapositives et placées dans les notes, sous « Details (not on the slide) », après le texte parlé ; des schémas en boîtes et flèches sont ajoutés (question → modèle → risque ; sources → raw/ → nettoyage → météo T-1h → processed/ → Glue + Athena ; vols → 10 JSON → API → site 3D ; tests → cdk deploy → données → test de fumée ; question → Nova Pro → outils nommés → réponse vérifiée, avec la boîte RAG). Le fichier passe `validate.py`.
+    - **Version 4 et PDF** (demande du propriétaire : photo en fond plein écran sur la dernière diapositive, export PDF) : `presentation/AeroPulse-AWS-presentation-10min-v4.pptx` et `presentation/AeroPulse-AWS-presentation-10min-v4.pdf` (10 pages). La diapositive 10 reprend le fond de la diapositive 1 ; son sous-titre est raccourci pour tenir sur une ligne. Les 9 autres diapositives et les notes sont inchangées. Le fichier est enregistré en v4 parce que la v3 était ouverte dans PowerPoint ; il passe `validate.py`.
+  - **Script** : `presentation/AeroPulse-presentation-script-10min.docx`, avec un tableau des temps et 983 mots, le même texte que les notes. **Version 2** (`…-script-10min-v2.docx`, 4 pages) : même texte parlé, plus les détails de chaque diapositive, pour les questions.
+  - **Rapport** : `presentation/AeroPulse-report-5-pages.docx` et `.pdf`, exactement 5 pages, avec le schéma d'architecture et 2 captures du site.
+  - **Vidéo** : `AeroPulse-demo-EN.mp4`, 4 min 55 s, 1600×900 à 30 images/s, voix de synthèse Microsoft Zira, sous-titres incrustés. Le texte minuté est dans `AeroPulse-demo-EN-narration.md`.
+    - Elle enchaîne 15 scènes, console AWS en direct (connexion manuelle de `dev`) et site.
+    - L'identifiant du compte et les adresses e-mail sont masqués dans chaque image, et la clé d'API n'apparaît jamais à l'écran.
+    - L'ancienne vidéo muette `aeropulse-demo.mp4`, avec des sous-titres T-2h périmés, est conservée telle quelle.
+    - **Version 2** (demande du propriétaire : montrer que le site est en 3D et filmer les transitions, voix plus naturelle) : `AeroPulse-demo-EN-v2.mp4`, 4 min 57 s, même format, avec le texte minuté dans `AeroPulse-demo-EN-v2-narration.md`. Outils : `record_demo3.py` et `scenes2.py`.
+      - **3D** : visite en introduction (regard libre, puis vol de la caméra tarmac → porte → cabine → office → cockpit et retour au tarmac). Chaque scène du site commence par le vol de la caméra jusqu'à sa page.
+      - **Voix** : Amazon Polly, voix générative « Ruth », en eu-central-1 (Polly n'existe pas à Stockholm). 4 170 caractères au total, test compris, soit environ 0,13 USD estimé ; aucune ressource créée.
+      - **Scènes console** : non refilmées. Leurs images v1 sont recalées ligne par ligne sur la nouvelle voix ; leurs sous-titres sont identiques.
+      - **Scènes site** : les 6 scènes sont refilmées sans connexion à la console. Le test de fumée passe à 16/16. Le sous-titre est maintenant affiché au-dessus de la fenêtre « About ».
+      - **Contrôles** : aucun texte non masqué détecté ; volume moyen de −18,5 dB.
+      - **Coûts** : 2 appels Bedrock de plus (test de fumée et scène de l'assistant), quelques dixièmes de centime estimés.
+      - **Reconnexion** du 2026-12-09 : il a fallu ouvrir le lien `aws login` dans une fenêtre privée. Le navigateur réutilisait la session de l'autre compte et la CLI proposait d'écraser le profil `dev`, ce qui a été refusé ; le profil est inchangé.
+  - **Appels payants** : 6 appels Bedrock au total, soit environ 0,02 USD estimé ; la facture n'a pas été lue. Détail : 1 pour le test de fumée, 1 pour la scène de l'assistant, 4 pour les captures de la présentation.
+  - **Outils** (hors dépôt, dossier temporaire de session) : `record_demo2.py` (synthèse vocale, enregistrement par CDP screencast, montage ffmpeg), `scenes.py`, `build5-*.js` (présentation), `report.js` et `script-doc.js` (docx).
 - [x] 2026-12-08 — **Redéploiement complet et document de déploiement pas à pas** (demande du propriétaire : « refaire tout le déploiement », un fichier par étape avec fichiers, services, fichier CDK et capture de réussite, en vue d'une présentation ; vérifier d'abord l'accès à la facturation) :
   - **Document** : [deployment-walkthrough.md](06-presentation/deployment-walkthrough.md). Il couvre 12 étapes, avec un tableau stack → fichier CDK → ressources → fichiers embarqués. Une version illustrée (`deploiement-illustre.md`) est rangée hors dépôt avec les journaux et les captures, dans `Pictures/aeropulse-demo/deploiement-2026-12-08/`.
   - **Déroulé** : de 16:05:32 à 16:16:48 UTC, utilisateur `dev`, étapes de `deploy.ps1` lancées une à une, un journal par étape.
@@ -42,6 +63,18 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
     - 26 captures de la console et 3 du site (accueil, B6 2073 recalculé par l'API : 5,7 % en 261 ms, About) ;
     - 21 images des journaux ;
     - réentraînement : 3 captures ajoutées (28, 31, 32) ; 29 (hyperparamètres), 30 (métriques : mauvaise dimension et fuseau horaire, script corrigé) et 33–38 (facturation) sont à refaire.
+    - site : aéroports (JFK), tableau des départs, assistant (2 questions réelles à Nova Pro, ≈ 0,007 USD au total).
+  - **Présentation** (hors dépôt) : `Pictures/aeropulse-demo/presentation/AeroPulse-deploiement-AWS.pptx`. Elle compte 19 diapositives en français, suit le plan du cours de la période 2 (Pipeline Data, Modèle ML, Architecture AWS, Assistant LLM, extension RAG) et met le sommaire en diapositive 2. Les notes de l'orateur sont sur chaque diapositive et l'identifiant du compte est masqué sur les captures.
+    - Révision demandée par le propriétaire :
+      - schéma d'architecture complet avec les icônes officielles AWS, partie SageMaker comprise ;
+      - diapositives sur les 16 services, les 5 fonctions Lambda (déclencheur, rôle, taille) et le détail des 16 tests de fumée ;
+      - plus de comparaison entre versions du modèle ni de diapositive « limites ».
+    - Nouveau design, d'après le modèle fourni par le propriétaire (« Blue Orange and White Modern Cloud Business Pitch Deck ») : fond quadrillé clair, titres bleu roi, pastilles dorées, texte orange, points jaunes et grilles de points, captures en cadres arrondis. Les photos et illustrations du modèle n'ont pas été reprises : des formes et des icônes les remplacent. Le contenu ne change pas (19 diapositives) ; le fichier passe `validate.py`.
+    - **Version anglaise** (hors dépôt) : `Pictures/aeropulse-demo/presentation/AeroPulse-AWS-presentation-EN-v2.pptx`, 21 diapositives. Le design suit le second modèle fourni (« Navy And Teal Futuristic Cloud Computing ») : fond marine, cartes octogonales, icônes dans des cercles turquoise. La version française est conservée telle quelle.
+      - Contenu revu selon les remarques du propriétaire, sans répétition d'une diapositive à l'autre : les six composants du projet ; le jeu de données (3 aéroports, vols par aéroport) ; chaque étape du pipeline (format source, nom du compartiment S3, préfixes) ; le site comme architecture séparée et complémentaire, avec chaque graphique et son fichier source.
+      - ML : ml.t3.large expliqué, sans coût ; classification et non régression ; découpage chronologique et raison pour laquelle le test 2025 n'est pas réutilisé (D-25) ; contenu du bundle dans `releases/`.
+      - Architecture : rôle et nombre de chaque composant ; règles de cache CloudFront (CachingOptimized, TTL 24 h par défaut ; `/v1/*` non mis en cache) ; types et nombre de fichiers CDK ; rôle de la pile AeroPulse-Budget (us-east-1) ; routes de l'API ; répartition des 305 tests pytest et des 70 tests Vitest ; ce qu'est Amazon Nova Pro.
+      - Rendu contrôlé avec LibreOffice (installé par winget le 2026-12-08, l'activation de PowerPoint échouant en automatisation) ; le fichier passe `validate.py`. Le premier fichier `AeroPulse-AWS-presentation-EN.pptx`, resté ouvert dans PowerPoint, est l'ancienne version.
 - [x] 2026-12-07 / 08 — **Analyse T-1h, variables du jour et réentraînement sur SageMaker** (demande du propriétaire : « améliorer le modèle, faire une analyse sur la data puis réentraîner », puis « change tous en T-1 ») :
   - **Analyse refaite à T-1h** ([eda-report.md](04-quality/eda-report.md), réécrit ; scripts `scripts/eda/` paramétrés par `config.PREDICTION_HORIZON`, nouveau `eda5_t1h.py`, figures régénérées). Validation seulement.
     - Signal le plus fort : ce que montre le **tableau des départs** à la coupure. La part des départs en retard dans les 3 h précédentes atteint seule une PR-AUC de 0,392.
@@ -266,7 +299,7 @@ Statuts possibles : à faire, en cours, bloquée, terminée.
 
 0. **Démo et présentation** ([demo-script.md](06-presentation/demo-script.md), [presentation-plan.md](06-presentation/presentation-plan.md)) :
    - **Vous** — confirmer l'abonnement SNS reçu par e-mail (nouveau sujet, redéployé le 2026-12-05).
-   - **Vous** — répéter la démo avec le lien `uv run python scripts/aws/aeropulse_aws.py demo-link`, en fenêtre privée. Réveiller les Lambdas avec `smoke-test` 5 minutes avant.
+   - **Vous** — répéter la présentation (10 min) avec le script, et la démo avec le lien `uv run python scripts/aws/aeropulse_aws.py demo-link`, en fenêtre privée. Réveiller les Lambdas avec `smoke-test` 5 minutes avant. La vidéo `AeroPulse-demo-EN-v2.mp4` sert de secours si le réseau manque.
    - **Après la soutenance** : changer la clé d'API (le lien a circulé), ou détruire l'environnement (`destroy.ps1`) ; contrôler les ressources avec `check-resources`.
    - **Vous** — activer le MFA de `dev`.
    - À décider : budget calculé avant crédits (proposé) ; cause de l'écart bit à bit entre le modèle entraîné sur AWS et le modèle local ; garder l'assistant en ligne après la soutenance (pire cas d'environ 7 USD/jour si le lien circule) ou redéployer sans `-BedrockModelId` ; déposer le formulaire Anthropic pour essayer Claude Haiku 4.5.
